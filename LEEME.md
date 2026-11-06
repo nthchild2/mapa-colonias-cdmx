@@ -10,7 +10,11 @@ Solo necesita Python 3.
 python3 src/build_publico.py
 ```
 
-El resultado es `publico/mapa-colonias-cdmx.html`. Para que funcione la descarga de amenidades, se publica junto con `publico/datos/`.
+El resultado es `publico/index.html`.
+
+## Publicar en Vercel
+
+Importa el repositorio sin cambiar la configuración. `vercel.json` no ejecuta compilación ni instalación y sirve solo `publico/`, así que el resto del repositorio no queda en línea. Si cambias datos o plantilla, compila y sube `publico/` antes de publicar.
 
 ## Qué es cada carpeta
 

@@ -3,6 +3,7 @@
 !.gitignore
 !LEEME.md
 !requirements.txt
+!vercel.json
 !publico/
 !publico/**
 !scripts_abierto/

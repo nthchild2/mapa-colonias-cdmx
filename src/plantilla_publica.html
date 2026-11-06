@@ -447,8 +447,8 @@ const CIUDAD=[...limAlc.values()].reduce((a,b)=>[Math.min(a[0],b[0]),Math.min(a[
 /* Renta: se une por nombre de alcaldía y clave de colonia */
 const dinero=n=>'$'+fmt(n);
 const licFoto=l=>{const m=/^CC (BY(?:-SA)?) ([0-9.]+)$/.exec(l);return m?`<a href="https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/deed.es" target="_blank" rel="noopener noreferrer">${esc(l)}</a>`:esc(l)};
-const BANDAS=[[10000,'#86b6ef','< 10 mil'],[15000,'#5598e7','10–15'],[20000,'#2a78d6','15–20'],[30000,'#1c5cab','20–30'],[Infinity,'#0d366b','≥ 30 mil']];
-const COLOR_RENTA=['step',['get','renta'],BANDAS[0][1],10000,BANDAS[1][1],15000,BANDAS[2][1],20000,BANDAS[3][1],30000,BANDAS[4][1]];
+const BANDAS=[[8000,'#cfe2fa','< 8 mil'],[10000,'#9fc6f3','8–10'],[12000,'#6aa4ea','10–12'],[15000,'#2f7bd9','12–15'],[20000,'#1a56a3','15–20'],[Infinity,'#0b2f61','≥ 20 mil']];
+const COLOR_RENTA=['step',['get','renta'],BANDAS[0][1],8000,BANDAS[1][1],10000,BANDAS[2][1],12000,BANDAS[3][1],15000,BANDAS[4][1],20000,BANDAS[5][1]];
 const BANDAS_SEG=[[20,'#ee9468','0–20'],[40,'#e4743f','20–40'],[60,'#c9511f','40–60'],[80,'#9a3c17','60–80'],[101,'#65260e','80–100']];
 const COLOR_SEG=['step',['get','seg'],BANDAS_SEG[0][1],20,BANDAS_SEG[1][1],40,BANDAS_SEG[2][1],60,BANDAS_SEG[3][1],80,BANDAS_SEG[4][1]];
 const BANDAS_ANT=[[1975,'#0a4739','≤ 1975'],[1985,'#12705a','75–85'],[1995,'#1f9674','85–95'],[2005,'#45ad8c','95–05'],[9999,'#6ac4a6','≥ 2005']];
@@ -518,6 +518,7 @@ map.addControl({
   onRemove(){}
 },'bottom-right');
 map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Colonias: <a href="https://datos.cdmx.gob.mx/dataset/catalogo-de-colonias-datos-abiertos" target="_blank" rel="noopener">ADIP CDMX</a>, CC BY 4.0 · Amenidades: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>, ODbL · Renta estimada, cálculo propio con Secretaría de Vivienda CDMX, Inside Airbnb e INEGI (ENIGH 2024)'}),'bottom-right');
+if(innerWidth<=640){const plegarCreditos=()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');if(a?.classList.contains('maplibregl-compact')){a.removeAttribute('open');a.classList.remove('maplibregl-compact-show');map.off('styledata',plegarCreditos);map.off('idle',plegarCreditos)}};map.on('styledata',plegarCreditos);map.on('idle',plegarCreditos)}
 
 let cargado=false;
 map.on('error',e=>{
@@ -654,7 +655,7 @@ map.on('load',()=>{
 let vuelo=null;
 let seleccion=null,filtroAlc='',filtroPerfil='',comp=[];
 const META={
-  renta:{k:'renta',ramp:['#86b6ef','#5598e7','#2a78d6','#1c5cab','#0d366b'],f:v=>`$${fmt(Math.round(v/100)/10)} mil`,d:v=>`$${fmt(Math.round(v/100)/10)} mil`},
+  renta:{k:'renta',ramp:['#cfe2fa','#9fc6f3','#6aa4ea','#2f7bd9','#1a56a3','#0b2f61'],f:v=>`$${fmt(Math.round(v/100)/10)} mil`,d:v=>`$${fmt(Math.round(v/100)/10)} mil`},
   seguridad:{k:'seg',ramp:['#ee9468','#e4743f','#c9511f','#9a3c17','#65260e'],f:v=>String(Math.round(v)),d:v=>`${Math.round(v)} puntos`},
   edad:{k:'ant',ramp:['#0a4739','#12705a','#1f9674','#45ad8c','#6ac4a6'],f:v=>String(Math.round(v)),d:v=>`${Math.round(v)} años`},
   altura:{k:'alt',ramp:['#a99be8','#8674dd','#6250d6','#43359f'],f:v=>['1–2','3–5','6–10','11+'][Math.round(v)]||'',d:v=>`${Math.round(v)} ${Math.round(v)===1?'rango':'rangos'} de pisos`},
@@ -1658,7 +1659,7 @@ function aplicarRenta(desdeAlto){
   $('ley-iconos').innerHTML=Object.entries(GRUPO_TIPOS).map(([g,ts])=>`<h4>${NOMBRE[g]}</h4><ul>${ts.map(t=>`<li><img src="${url(t)}" alt="">${esc(t)}</li>`).join('')}</ul>`).join('');
   Object.entries(EJEMPLO).forEach(([g,t])=>{const i=document.querySelector(`[data-capa=${g}]+i`);i.style.cssText=`background:url(${url(t)}) center/contain no-repeat;border-radius:0;box-shadow:none;width:16px;height:16px`});
 })();
-const OP_COL={'col-est':.55,'col-renta':.85,'col-seg':.72,'col-ant':.75,'col-alt':.75,'col-con':.78,'perfil-fill':1};
+const OP_COL={'col-est':.85,'col-renta':.85,'col-seg':.72,'col-ant':.75,'col-alt':.75,'col-con':.78,'perfil-fill':1};
 function aplicarApariencia(){
   if(!cargado)return;
   const c=+$('ap-color').value/100,m=+$('ap-mapa').value/100,f=+$('ap-fondo').value/100,bo=$('ap-bordes').checked;

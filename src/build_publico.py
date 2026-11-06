@@ -1,4 +1,4 @@
-"""Une src/plantilla_publica.html, MapLibre y datos abiertos en publico/mapa-colonias-cdmx.html."""
+"""Une src/plantilla_publica.html, MapLibre y datos abiertos en publico/index.html."""
 import json
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent
@@ -14,7 +14,7 @@ for marca, ruta in {"/*__MAPLIBRE_CSS__*/": "vendor/maplibre-gl.css", "/*__MAPLI
 assert h.count("/*__RENTA__*/") == 1
 h = h.replace("/*__RENTA__*/", json.dumps(RENTA, ensure_ascii=False, separators=(",", ":")))
 (R / "publico/datos").mkdir(parents=True, exist_ok=True)
-(R / "publico/mapa-colonias-cdmx.html").write_text(h, encoding="utf-8")
+(R / "publico/index.html").write_text(h, encoding="utf-8")
 (R / "publico/datos/amenidades.json").write_text((R / "data/amenidades.json").read_text(encoding="utf-8"), encoding="utf-8")
 (R / "publico/datos/LEEME.txt").write_text("amenidades.json: base derivada de OpenStreetMap, con estaciones y lineas de Metro y Metrobus de Datos Abiertos CDMX.\nLicencia: Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/\nCredito: (c) colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright; Datos Abiertos CDMX (SEMOVI), CC BY 4.0.\n", encoding="utf-8")
 print(f"{len(h)/1e6:.2f} MB")
