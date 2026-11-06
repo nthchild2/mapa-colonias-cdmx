@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Colonias de la Ciudad de México</title>
+<script>try{if(localStorage.getItem('idioma')==='en')location.replace('/en/'+location.search+location.hash)}catch(e){}</script>
+<link rel="alternate" hreflang="es" href="https://mapa-colonias-cdmx.vercel.app/">
+<link rel="alternate" hreflang="en" href="https://mapa-colonias-cdmx.vercel.app/en/">
+<link rel="alternate" hreflang="x-default" href="https://mapa-colonias-cdmx.vercel.app/">
 <meta name="description" content="Mapa interactivo de unas 1,500 colonias de CDMX: renta estimada, denuncias, antigüedad, pisos y actividad, con comparación entre colonias y datos públicos.">
 <link rel="canonical" href="https://mapa-colonias-cdmx.vercel.app/">
 <meta property="og:type" content="website">
@@ -229,6 +233,16 @@ dt{color:var(--ink-2)}dd{margin:0}
 #dock button:hover{background:var(--wash)}
 #dock button[aria-expanded=true]{color:#fff;background:var(--accent)}
 #dock button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.idiomas{display:flex;align-items:center;gap:1px;margin-left:2px;padding-left:5px;border-left:1px solid var(--line);font-size:12px;font-weight:600}
+.idiomas b{padding:4px 5px;color:var(--ink)}
+.idiomas a{padding:4px 5px;color:var(--ink-3);text-decoration:none;border-radius:5px}
+.idiomas a:hover{color:var(--ink);background:var(--wash)}
+#sugerencia{position:fixed;z-index:1001;left:12px;bottom:60px;max-width:calc(100% - 24px);display:flex;align-items:center;gap:10px;padding:7px 7px 7px 12px;font-size:12.5px;color:var(--ink);background:var(--surface);border-radius:9px;box-shadow:0 1px 2px rgba(20,30,40,.14),0 4px 14px rgba(20,30,40,.14)}
+#sugerencia[hidden]{display:none}
+#sugerencia a{font-weight:600;color:var(--accent);white-space:nowrap}
+#sugerencia button{width:24px;height:24px;font-size:16px;line-height:1;color:var(--ink-2);background:none;border:0;border-radius:5px;cursor:pointer}
+#sugerencia button:hover{background:var(--wash)}
+@media (max-width:640px){#estado-capas{display:none}#sugerencia{left:8px;bottom:56px}}
 #estado-capas{margin-left:6px;font-weight:500;font-size:11.5px;opacity:.8}
 .pop{position:fixed;z-index:1002;left:12px;bottom:60px;width:320px;max-height:calc(100% - 84px);overflow:auto;padding:10px 14px 12px}
 .pop[hidden]{display:none}
@@ -344,7 +358,7 @@ dt{color:var(--ink-2)}dd{margin:0}
   <section id="ficha" class="tarjeta" hidden aria-live="polite">
     <div id="f-foto"></div>
     <p id="f-nota-local" hidden></p>
-    <div class="ficha-top"><h2 id="f-nombre"></h2><button id="f-comparar" type="button"></button><button id="cerrar" type="button" aria-label="Cerrar ficha">×</button></div>
+    <div class="ficha-top"><h2 id="f-nombre" translate="no"></h2><button id="f-comparar" type="button"></button><button id="cerrar" type="button" aria-label="Cerrar ficha">×</button></div>
     <dl>
       <dt>Alcaldía</dt><dd id="f-alc"></dd>
       <dt>Tipo</dt><dd id="f-tipo"></dd>
@@ -394,7 +408,9 @@ dt{color:var(--ink-2)}dd{margin:0}
   <button type="button" data-pop="pop-capas" aria-expanded="false" aria-controls="pop-capas">Capas<span id="estado-capas"></span></button>
   <button type="button" data-pop="pop-apariencia" aria-expanded="false" aria-controls="pop-apariencia">Apariencia</button>
   <button type="button" data-pop="pop-fuentes" aria-expanded="false" aria-controls="pop-fuentes">Fuentes</button>
+  <span class="idiomas" translate="no"><b aria-current="true">ES</b><a href="/en/" hreflang="en" lang="en" data-idioma="en" aria-label="Read in English">EN</a></span>
 </nav>
+<div id="sugerencia" lang="en" hidden><span>This map is also available in English.</span><a href="/en/" hreflang="en" data-idioma="en">View in English</a><button type="button" aria-label="Close">×</button></div>
 <section id="pop-capas" class="pop tarjeta" hidden aria-label="Capas del mapa">
   <div class="pop-top"><h2>Mostrar en el mapa</h2><button type="button" class="pop-x" aria-label="Cerrar">×</button></div>
   <div id="amenidades">
@@ -558,9 +574,11 @@ function tipColonia(p){
   const c=colorActual(),a=altoActual();
   const linea=(t,v)=>`<small>${t}: ${esc(NOMBRE_DATO[v])}, ${esc(valorDato(v,p))}</small>`;
   const dos=[...(NOMBRE_DATO[c]?[linea('Color',c)]:[]),...(NOMBRE_DATO[a]?[linea('Altura',a)]:[])];
-  return `<b>${esc(p.colonia)}</b><small>${esc(p.alc)}</small>${dos.join('')}`;
+  return `<b translate="no">${esc(p.colonia)}</b><small translate="no">${esc(p.alc)}</small>${dos.join('')}`;
 }
-const detalleAm=q=>q.r?`${q.t}, unos ${fmt(q.r)} pasajeros al día`:q.t;
+const T_TIPO={};
+const tipoTx=t=>T_TIPO[t]||t;
+const detalleAm=q=>q.r?`${tipoTx(q.t)}, unos ${fmt(q.r)} pasajeros al día`:tipoTx(q.t);
 const TINTA='#2f3b47';
 map.on('load',()=>{
   cargado=true;
@@ -643,7 +661,7 @@ map.on('load',()=>{
     const capasPar=['par-fill','par-3d'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none');
     const am=pickIcono(e.point)||(capasPar.length?map.queryRenderedFeatures(e.point,{layers:capasPar})[0]:null);
     if(hover!==p.k){hover=p.k;map.setFilter('col-hover',['==',['get','k'],hover]);colorVolumen.hover=p.k;if(altoActual()!=='plano')colorVolumen(true)}
-    tip.innerHTML=am&&am.layer.id!=='par-fill'&&am.layer.id!=='par-3d'?`<b>${esc(am.properties.n||am.properties.t)}</b><small>${esc(detalleAm(am.properties))}</small>`:am&&am.properties.n?`<b>${esc(am.properties.n)}</b><small>Parque · ${esc(p.colonia)}</small>`:tipColonia(p);
+    tip.innerHTML=am&&am.layer.id!=='par-fill'&&am.layer.id!=='par-3d'?`<b>${esc(am.properties.n||tipoTx(am.properties.t))}</b><small>${esc(detalleAm(am.properties))}</small>`:am&&am.properties.n?`<b>${esc(am.properties.n)}</b><small>Parque · ${esc(p.colonia)}</small>`:tipColonia(p);
     tip.hidden=false;
     const x=e.originalEvent.clientX,y=e.originalEvent.clientY,w=tip.offsetWidth,h=tip.offsetHeight;
     tip.style.left=Math.max(4,Math.min(innerWidth-w-4,x-w/2))+'px';
@@ -653,7 +671,7 @@ map.on('load',()=>{
   map.getCanvas().addEventListener('mouseleave',()=>{hover=null;map.setFilter('col-hover',NADA);tip.hidden=true});
   map.on('click',e=>{
     const am=pickIcono(e.point);
-    if(am){new maplibregl.Popup({closeOnClick:true}).setLngLat(am.properties.lon!=null?[am.properties.lon,am.properties.lat]:am.geometry.coordinates).setHTML(`<b>${esc(am.properties.n||am.properties.t)}</b><small>${esc(detalleAm(am.properties))}</small>`).addTo(map);return}
+    if(am){new maplibregl.Popup({closeOnClick:true}).setLngLat(am.properties.lon!=null?[am.properties.lon,am.properties.lat]:am.geometry.coordinates).setHTML(`<b>${esc(am.properties.n||tipoTx(am.properties.t))}</b><small>${esc(detalleAm(am.properties))}</small>`).addTo(map);return}
     const f=map.queryRenderedFeatures(e.point,{layers:capasCol()})[0];
     if(f&&e.originalEvent.shiftKey){alternarComp(f.properties.k);return}
     f?seleccionar(f.properties.k,true):limpiarSeleccion();
@@ -1354,7 +1372,7 @@ function seleccionar(k,mover=true){
   const g=grupos.get(k),p=g.p;
   $('f-nombre').textContent=p.colonia;
   $('f-alc').textContent=p.alc;
-  $('f-tipo').textContent=p.clasif;
+  $('f-tipo').textContent=tipoTx(p.clasif);
   const alc=RENTA.alcaldias[p.alc];
   const est=g.claves.map(c=>ESTIM[c]).find(Boolean);
   pintarFicha(g,p);
@@ -1541,7 +1559,7 @@ function pintarComp(){
   if(!comp.length)return;
   $('comp-titulo').textContent=comp.length===1?'Comparar':`Comparar (${comp.length})`;
   const D=comp.map(datosComp),todas=[...FILAS,...FILAS_MAS];
-  $('comp-tabla').innerHTML=`<div class="cg-chips">${comp.map((k,j)=>`<span class="cg-chip"><b style="background:${COMP_COL[j]}">${COMP_L[j]}</b>${esc(grupos.get(k).p.colonia)}<button class="quita" type="button" data-q="${esc(k)}" aria-label="Quitar ${esc(grupos.get(k).p.colonia)}">×</button></span>`).join('')}</div>
+  $('comp-tabla').innerHTML=`<div class="cg-chips">${comp.map((k,j)=>`<span class="cg-chip"><b style="background:${COMP_COL[j]}">${COMP_L[j]}</b><span translate="no">${esc(grupos.get(k).p.colonia)}</span><button class="quita" type="button" data-q="${esc(k)}" aria-label="Quitar ${esc(grupos.get(k).p.colonia)}">×</button></span>`).join('')}</div>
   <div class="cg-esc"><span>Menos</span><span>Mediana</span><span>Más</span></div>
   ${FILAS.map(([id,t])=>filaComp(id,t,D)).join('')}
   <details class="cg-mas"><summary>Más indicadores</summary>${FILAS_MAS.map(([id,t])=>filaComp(id,t,D)).join('')}</details>
@@ -1557,8 +1575,6 @@ const DEF_PERFIL={
   cultura:['Cultura a precio medio','8 o más sitios culturales a 1 km, fuera del 25% con renta estimada más alta, denuncias de violencia grave moderadas o bajas y robos sin llegar a lo más alto.'],
   verdes:['Tranquilas y verdes','Actividad baja o media, 15 ha o más de parques a 1 km, fuera del 25% con renta estimada más alta, pocas denuncias de violencia grave y robos moderados. Suelen tener menos transporte.'],
   transformacion:['En transformación','22% o más de construcción desde 2010 y Metro a 1.2 km. Puede haber obras y presión en precios.'],
-  caras_denuncias:['Revisar: caras con muchas denuncias','Entre el 15% con renta estimada más alta e índice de delitos en el 30% más alto. Las zonas muy visitadas salen infladas.'],
-  baratas_denuncias:['Revisar: baratas con muchas denuncias','Entre el 20% con renta estimada más baja e índice de delitos en el 15% más alto.'],
 };
 const selP=$('perfil');
 Object.entries(DEF_PERFIL).forEach(([k,v])=>selP.add(new Option(`${v[0]} (${PERFILES[k].length})`,k)));
@@ -1596,7 +1612,7 @@ function buscar(){
     .slice(0,40);
   activo=vis.length?0:-1;
   lista.innerHTML=vis.length
-    ?vis.map(([,g],i)=>`<li role="option" id="r${i}" data-i="${i}" aria-selected="${i===0}"><b>${esc(g.p.colonia)}</b><span>${esc(g.p.alc)}</span></li>`).join('')
+    ?vis.map(([,g],i)=>`<li role="option" id="r${i}" data-i="${i}" aria-selected="${i===0}"><b translate="no">${esc(g.p.colonia)}</b><span translate="no">${esc(g.p.alc)}</span></li>`).join('')
     :`<li class="vacio">Sin resultados${filtroAlc?' en '+esc(filtroAlc):''}</li>`;
   lista.hidden=false;input.setAttribute('aria-expanded','true');
   input.setAttribute('aria-activedescendant',vis.length?'r0':'');
@@ -1674,7 +1690,7 @@ function aplicarRenta(desdeAlto){
 (()=>{
   const url=t=>imagenIcono(t).toDataURL();
   const NOMBRE={transporte:'Transporte',turismo:'Turismo y cultura',servicios:'Servicios'},EJEMPLO={transporte:'Metrobús',turismo:'Museo',servicios:'Hospital'};
-  $('ley-iconos').innerHTML=Object.entries(GRUPO_TIPOS).map(([g,ts])=>`<h4>${NOMBRE[g]}</h4><ul>${ts.map(t=>`<li><img src="${url(t)}" alt="">${esc(t)}</li>`).join('')}</ul>`).join('');
+  $('ley-iconos').innerHTML=Object.entries(GRUPO_TIPOS).map(([g,ts])=>`<h4>${NOMBRE[g]}</h4><ul>${ts.map(t=>`<li><img src="${url(t)}" alt="">${esc(tipoTx(t))}</li>`).join('')}</ul>`).join('');
   Object.entries(EJEMPLO).forEach(([g,t])=>{const i=document.querySelector(`[data-capa=${g}]+i`);i.style.cssText=`background:url(${url(t)}) center/contain no-repeat;border-radius:0;box-shadow:none;width:16px;height:16px`});
 })();
 const OP_COL={'col-est':.85,'col-renta':.85,'col-seg':.72,'col-ant':.75,'col-alt':.75,'col-con':.78,'perfil-fill':1};
@@ -1786,6 +1802,17 @@ document.querySelectorAll('.pop-x').forEach(b=>b.addEventListener('click',cerrar
 addEventListener('keydown',e=>{if(e.key==='Escape')cerrarPops()});
 contarCapas();
 resumen();
+
+const IDIOMA='es';
+(()=>{
+  let guardado=null;try{guardado=localStorage.getItem('idioma')}catch(e){}
+  const guarda=v=>{try{localStorage.setItem('idioma',v)}catch(e){}};
+  document.querySelectorAll('[data-idioma]').forEach(a=>{a.href=a.getAttribute('href')+location.search+location.hash;a.addEventListener('click',()=>guarda(a.dataset.idioma))});
+  const pref=((navigator.languages&&navigator.languages[0])||navigator.language||'').slice(0,2).toLowerCase();
+  const sugerir=IDIOMA==='es'?(pref&&pref!=='es'):pref==='es';
+  const s=$('sugerencia');if(guardado||!sugerir)return;
+  s.hidden=false;s.querySelector('button').addEventListener('click',()=>{guarda(IDIOMA);s.hidden=true});
+})();
 </script>
 </body>
 </html>

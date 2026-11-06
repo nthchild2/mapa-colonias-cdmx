@@ -28,8 +28,6 @@ PERF = {
     "cultura": lambda t: t["tu"] >= 8 and t["r"] <= p75,
     "verdes": lambda t: t["con"] <= 50 and t["parqha"] >= 15 and t["r"] <= p75,
     "transformacion": lambda t: (t["d10"] or 0) >= 22 and t["metro"] <= 1.2,
-    "caras_denuncias": lambda t: t["r"] >= p85 and t["del_"] >= 70,
-    "baratas_denuncias": lambda t: t["r"] <= p20 and t["del_"] >= 85,
 }
 def pasa(t, k):
     q = S[t["c"]]; a, b, c, d = TOPES[k]

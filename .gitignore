@@ -15,6 +15,7 @@
 !src/
 !src/build_publico.py
 !src/plantilla_publica.html
+!src/traduccion_en.json
 !data/
 !data/abierto/
 !data/abierto/**

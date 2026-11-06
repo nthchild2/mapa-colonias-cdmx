@@ -10,7 +10,7 @@ Solo necesita Python 3.
 python3 src/build_publico.py
 ```
 
-El resultado es `publico/index.html`.
+El resultado es `publico/index.html` en español y `publico/en/index.html` en inglés. Los textos en inglés están en `src/traduccion_en.json`.
 
 ## Publicar en Vercel
 
