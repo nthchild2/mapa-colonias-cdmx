@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colonias de la Ciudad de México</title>
+<style>/*__MAPLIBRE_CSS__*/</style>
+<style>
+:root{
+  --ink:#1c2530; --ink-2:#55606d; --ink-3:#667080; --line:#dfe2e6;
+  --surface:#fff; --wash:#f4f5f6; --accent:#0b6480; --accent-wash:#e4f1f5;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:#eee}
+#mapa{position:fixed;inset:0;background:#f2efe9}
+#panel{position:fixed;z-index:1000;top:12px;left:12px;width:320px;max-height:calc(100% - 24px);display:flex;flex-direction:column;
+  background:var(--surface);border-radius:10px;box-shadow:0 1px 2px rgba(20,30,40,.14),0 6px 22px rgba(20,30,40,.14)}
+.cabecera{display:flex;align-items:flex-start;gap:8px;padding:12px 12px 10px 16px}
+.cabecera>div{flex:1;min-width:0}
+#plegar-panel{flex:none;width:36px;height:36px;margin:-4px -2px 0 0;font-size:18px;line-height:1;color:var(--ink-2);background:none;border:0;border-radius:6px;cursor:pointer}
+#plegar-panel:hover{background:var(--wash)}
+#panel.colapsado{width:auto;max-width:calc(100% - 24px)}
+#panel.colapsado>:not(.cabecera){display:none!important}
+#panel.colapsado .cabecera{padding-bottom:8px}
+#panel.colapsado .resumen{display:none}
+.plega>summary{display:flex;align-items:center;gap:6px;min-height:28px;font-size:13px;font-weight:650;color:var(--ink);cursor:pointer;list-style:none;border-radius:4px}
+.plega>summary::-webkit-details-marker{display:none}
+.plega>summary::before{content:'';flex:none;width:7px;height:7px;margin:0 3px 0 2px;border-right:1.6px solid var(--ink-2);border-bottom:1.6px solid var(--ink-2);transform:rotate(-45deg);transition:transform .12s}
+.plega[open]>summary::before{transform:rotate(45deg) translate(-1px,-1px)}
+.plega>summary:hover{color:var(--accent)}
+.plega>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.plega[open]>summary{margin-bottom:6px}
+.plega .estado{margin-left:auto;font-size:12px;font-weight:500;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bloque-filtros{border-top:1px solid var(--line);padding:6px 16px 4px}
+#bloque-filtros[open]{padding-bottom:0}
+#bloque-fuentes{border-top:1px solid var(--line);padding:4px 16px}
+#bloque-fuentes .fuente{padding:0 0 8px;border:0}
+.plega-ficha{margin-top:8px;padding-top:4px;border-top:1px solid var(--wash)}
+.plega-ficha dl{margin-top:0}
+h1{font-size:16px;line-height:1.25;margin:0;font-weight:650;letter-spacing:-.005em}
+.resumen{margin:2px 0 0;color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums}
+.controles{padding:0 0 12px;display:grid;gap:10px}
+label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
+input[type=search],select{width:100%;height:36px;padding:0 10px;font:inherit;color:inherit;background:var(--surface);border:1px solid #c5cad0;border-radius:6px}
+input:focus-visible,select:focus-visible,button:focus-visible,[role=option]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.buscador{position:relative}
+#resultados{list-style:none;margin:4px 0 0;padding:4px;position:absolute;left:0;right:0;top:100%;z-index:5;max-height:288px;overflow:auto;background:var(--surface);
+  border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 22px rgba(20,30,40,.18)}
+#resultados[hidden]{display:none}
+#resultados li{padding:6px 8px;border-radius:5px;cursor:pointer}
+#resultados li b{display:block;font-weight:550}
+#resultados li span{color:var(--ink-2);font-size:12.5px}
+#resultados li[aria-selected=true],#resultados li:hover{background:var(--accent-wash)}
+#resultados li.vacio{cursor:default;color:var(--ink-2);background:none}
+#renta{border-top:1px solid var(--line);padding:6px 16px 8px}
+.interruptor{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.interruptor input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+[hidden]{display:none!important}
+.nota{margin:0 0 8px;font-size:12px;line-height:1.35;color:var(--ink-2)}
+.escala{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin:0;padding:0;list-style:none}
+.escala i{display:block;height:10px;opacity:.72}
+.escala span{display:block;margin-top:3px;font-size:11px;color:var(--ink-2);text-align:center;font-variant-numeric:tabular-nums}
+.claves{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font-size:12px;color:var(--ink-2)}
+.claves span{display:inline-flex;align-items:center;gap:6px}
+.claves i{display:inline-block;width:14px;height:10px;border:1px solid #9aa2ab;background:#fff}
+.claves i.propio{border:1.5px solid #111;background:#2a78d6;opacity:.85}
+.claves i.tenue{border:1px solid #9aa2ab;background:#2a78d6;opacity:.55}
+#vuelta svg{display:block;margin:auto}
+#vuelta[aria-pressed=true]{background:var(--accent);color:#fff}
+#vuelta[aria-pressed=true]:hover{background:#09566e}
+#vuelta{color:#333}
+.capas-altura{margin-top:10px}
+.ajuste{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:12.5px;font-weight:500;color:var(--ink);cursor:pointer}
+.ajuste-ayuda{margin:2px 0 0 21px;font-size:11.5px;line-height:1.35;color:var(--ink-2)}
+.ajuste input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
+.capas{margin:0 0 8px;padding:0;border:0;min-width:0}
+.capas legend{padding:0 0 4px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.opciones{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;border-radius:7px;background:var(--wash)}
+.capas label{margin:0;cursor:pointer}
+.capas input{position:absolute;opacity:0;width:1px;height:1px}
+.capas span{display:block;padding:6px 2px;border-radius:5px;font-size:12.5px;font-weight:600;color:var(--ink-2);text-align:center}
+.capas input:checked+span{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(20,30,40,.2)}
+.capas input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
+#comp{position:fixed;z-index:1000;top:12px;right:12px;width:fit-content;max-width:min(620px,calc(100% - 370px));max-height:calc(100% - 150px);overflow:auto;padding:5px 10px 7px;background:var(--surface);border-radius:10px;box-shadow:0 1px 2px rgba(20,30,40,.14),0 6px 22px rgba(20,30,40,.14)}
+#comp[hidden]{display:none}
+#comp-limpiar{position:absolute;top:6px;right:10px;height:22px;padding:0 6px;font:inherit;font-size:11.5px;color:var(--ink);background:var(--surface);border:1px solid #c5cad0;border-radius:5px;cursor:pointer}
+#comp>details>summary{padding-right:58px;min-height:24px;font-size:12.5px}
+#comp>details[open]>summary{margin-bottom:2px}
+#comp-tabla{overflow-x:auto}
+#comp table{font-size:11.5px;width:auto}
+#comp th,#comp td{padding:1.5px 5px;vertical-align:baseline;white-space:nowrap}
+#comp thead th{white-space:normal;width:76px;max-width:96px;line-height:1.2;font-weight:650;color:var(--ink);vertical-align:bottom}
+#comp th:first-child,#comp td:first-child{position:sticky;left:0;background:var(--surface);color:var(--ink-2);padding-left:0}
+#comp thead th:first-child{z-index:1}
+#comp small{margin-left:4px;font-size:10.5px;color:var(--ink-3)}
+#comp .quita{margin-left:3px;padding:0 3px;font:inherit;color:var(--ink-2);background:none;border:0;cursor:pointer}
+.cg-chips{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0 0 6px}
+.cg-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--ink)}
+.cg-chip>b,.cg-p{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:700;color:#fff}
+.cg-esc{display:flex;justify-content:space-between;margin:0 0 2px 92px;font-size:10.5px;color:var(--ink-3)}
+.cg-fila{display:grid;grid-template-columns:88px 1fr;column-gap:4px;align-items:center;padding:3px 0;border-top:1px solid var(--wash)}
+.cg-et{font-size:11.5px;line-height:1.2;color:var(--ink-2)}
+.cg-pista{position:relative;height:28px;margin:0 8px}
+.cg-pista::before{content:'';position:absolute;left:-8px;right:-8px;top:50%;height:2px;margin-top:-1px;background:var(--wash);border-radius:1px}
+.cg-med{position:absolute;left:50%;top:6px;bottom:6px;width:1px;background:#9aa3ad}
+.cg-rango{position:absolute;height:4px;margin-top:-2px;opacity:.3;border-radius:2px}
+.cg-p{position:absolute;margin:-8px 0 0 -8px;box-shadow:0 0 0 2px var(--surface)}
+.cg-val{grid-column:2;display:flex;flex-wrap:wrap;gap:0 9px;font-size:11px;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums}
+.cg-val em{font-style:normal;font-weight:700}
+.cg-mas{margin-top:4px;font-size:11.5px;color:var(--ink-2)}
+.cg-mas>summary{cursor:pointer;padding:2px 0;font-weight:600}
+.cg-tabla{overflow-x:auto}
+#comp .ayuda{width:0;min-width:100%;margin:4px 0 0;font-size:11px;line-height:1.3;color:var(--ink-2)}
+#f-comparar{flex:none;height:28px;margin:-3px 4px 0 auto;padding:0 8px;font:inherit;font-size:12px;font-weight:600;color:#fff;background:var(--accent);border:1px solid var(--accent);border-radius:5px;cursor:pointer}
+#f-comparar.activo{color:var(--ink);background:var(--surface);border-color:#c5cad0}
+#perfil-res{border-top:1px solid var(--line);padding:6px 16px 8px;order:-2}
+#perfil-res[hidden]{display:none}
+#perfil-res p{margin:0 0 6px;font-size:12px;line-height:1.35;color:var(--ink-2)}
+#perfil-res p b{color:var(--ink);font-weight:650}
+#perfil-lista{list-style:none;margin:0;padding:0;max-height:180px;overflow:auto;border:1px solid var(--wash);border-radius:6px}
+#perfil-lista button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:5px 8px;font:inherit;font-size:12.5px;text-align:left;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--wash);cursor:pointer}
+#perfil-lista button:hover{background:var(--accent-wash)}
+#perfil-lista span{flex:none;color:var(--ink-2);font-variant-numeric:tabular-nums}
+#f-nota-local{margin:0 0 8px;padding:6px 8px;border-radius:5px;background:#fbeee6;font-size:12.5px;font-weight:600;color:#5e2a12}
+.bf-ayuda{margin:6px 0 0;font-size:11.5px;line-height:1.35;color:var(--ink-2)}
+.bf{margin:0 0 9px}
+.bf-top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ink-2)}
+.bf-top b{flex:none;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.bf-pista{position:relative;height:7px;margin:3px 0 2px;border-radius:4px;background:#e2e5e9}
+.bf-pista::after{content:'';position:absolute;left:50%;top:-2px;width:2px;height:11px;background:#7b8590}
+.bf-pista i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+.bf small{display:block;font-size:11.5px;color:var(--ink-2)}
+.f-detalle{margin-top:2px;font-size:12px}
+.f-detalle summary{cursor:pointer;color:var(--ink-2);font-weight:600}
+#apariencia{border-top:1px solid var(--line);padding:6px 16px 8px}
+.ap-t{display:flex;justify-content:space-between;margin:6px 0 1px;font-size:12px;font-weight:500;color:var(--ink)}
+.ap-t output{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.ap-r{display:block;width:100%;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+.ap-reset{display:block;margin:7px 0 0 auto;height:26px;padding:0 8px;font:inherit;font-size:12px;color:var(--ink);background:var(--surface);border:1px solid #c5cad0;border-radius:5px;cursor:pointer}
+#amenidades{border-top:1px solid var(--line);padding:6px 16px 8px}
+.nota-3d{margin:6px 0 0;font-size:12px;line-height:1.35;color:var(--ink)}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
+.checks label{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:500;color:var(--ink);cursor:pointer}
+.checks input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
+.checks i{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.ley-iconos{margin-top:6px;font-size:12px;color:var(--ink-2)}
+.ley-iconos summary{cursor:pointer}
+#ley-iconos h4{margin:7px 0 3px;font-size:11.5px;font-weight:600;color:var(--ink)}
+#ley-iconos ul{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;margin:0;padding:0;list-style:none}
+#ley-iconos li{display:flex;align-items:center;gap:5px;font-size:11.5px;line-height:1.2;color:var(--ink-2)}
+#ley-iconos img{flex:none;width:22px;height:22px}
+.nota-amen{margin:6px 0 0;font-size:11.5px;line-height:1.35;color:var(--ink-3)}
+#f-foto{margin:-12px -16px 10px}
+#f-foto img{display:block;width:100%;height:170px;object-fit:cover;background:var(--wash)}
+#f-foto p{margin:0;padding:4px 16px 0;font-size:11px;line-height:1.3;color:var(--ink-3)}
+#f-foto a,#f-enlaces a{color:var(--accent)}
+#f-foto .vacia{padding:10px 16px 0;font-size:12px;color:var(--ink-2)}
+#f-cerca{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--wash);font-size:12.5px;line-height:1.4}
+#f-cerca b{font-weight:600}
+#f-enlaces{margin:6px 0 0;font-size:12px}
+.maplibregl-popup-content{font:13px/1.3 inherit;padding:7px 24px 7px 10px}
+.maplibregl-popup-content small{display:block;color:var(--ink-2)}
+#det-tabla{margin-top:8px;font-size:12.5px}
+#det-tabla summary{cursor:pointer;color:var(--ink-2);font-weight:600}
+#tabla-renta{max-height:190px;overflow:auto;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:3px 0;text-align:left;font-weight:400;border-bottom:1px solid var(--wash)}
+th.num,td.num{text-align:right}
+thead th{position:sticky;top:0;background:var(--surface);color:var(--ink-2);font-weight:600}
+td.grupo{padding-top:8px;font-weight:600;color:var(--ink-2)}
+.renta-nota{grid-column:1/-1;margin:2px 0 0;font-size:12px;line-height:1.35;color:var(--ink-2)}
+dd b{font-weight:650;font-variant-numeric:tabular-nums}
+#panel>.desplaza{overflow:auto;min-height:0;flex:1 1 auto;display:flex;flex-direction:column}
+#panel>.desplaza>section{flex:none}
+#panel>.desplaza>#ficha{order:-1;border-top:1px solid var(--line)}
+#ficha{padding-top:12px}
+#ficha{border-top:1px solid var(--line);padding:12px 16px 14px;overflow:auto}
+#ficha[hidden]{display:none}
+.ficha-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#ficha h2{font-size:17px;line-height:1.25;margin:0;font-weight:650}
+#cerrar{flex:none;width:36px;height:36px;margin:-8px -8px 0 0;font-size:20px;line-height:1;color:var(--ink-2);background:none;border:0;border-radius:6px;cursor:pointer}
+#cerrar:hover{background:var(--wash)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;font-size:13px}
+dt{color:var(--ink-2)}dd{margin:0}
+.fuente{margin:0;padding:9px 16px 11px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.4;color:var(--ink-3)}
+.fuente a{color:inherit}
+#tip{position:fixed;z-index:900;pointer-events:none;padding:5px 8px;border-radius:6px;background:var(--ink);color:#fff;font-size:13px;line-height:1.3;box-shadow:0 2px 8px rgba(0,0,0,.25);max-width:260px}
+#tip[hidden]{display:none}
+#tip small{display:block;color:#c8d0d8;font-size:12px}
+#aviso{position:fixed;z-index:1100;left:50%;bottom:32px;transform:translateX(-50%);padding:8px 12px;border-radius:6px;background:var(--ink);color:#fff;font-size:13px;max-width:90%}
+#aviso[hidden]{display:none}
+#izq{position:fixed;z-index:1000;top:12px;left:12px;width:320px;max-height:calc(100% - 68px);display:flex;flex-direction:column;gap:8px}
+.tarjeta{background:var(--surface);border-radius:10px;box-shadow:0 1px 2px rgba(20,30,40,.14),0 6px 22px rgba(20,30,40,.14)}
+#busqueda{flex:none;padding:10px 12px 10px}
+#busqueda h1{font-size:14px}
+#busqueda .resumen{font-size:12px}
+#busqueda .controles{padding:8px 0 0;grid-template-columns:1fr 1fr;gap:8px}
+#busqueda .buscador{grid-column:1/-1}
+#busqueda #perfil-res{margin-top:8px;padding:6px 0 0;border-top:1px solid var(--line)}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#panel{position:static;width:auto;max-height:none;flex:0 1 auto;min-height:0;overflow:auto;display:block}
+#panel #renta{border-top:0;padding:6px 12px 10px}
+#der{position:fixed;z-index:1000;top:12px;right:12px;width:340px;max-height:calc(100% - 150px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#der>*{pointer-events:auto}
+#comp{position:relative;top:auto;right:auto;width:auto;max-width:none;max-height:none;flex:0 1 auto;min-height:90px;overflow:auto;padding:6px 12px 8px}
+#ficha{flex:1 1 auto;min-height:0;overflow:auto;border-top:0;padding:12px 16px 14px}
+#comp[hidden],#ficha[hidden]{display:none}
+#dock{position:fixed;z-index:1001;left:12px;bottom:12px;display:flex;gap:4px;padding:4px;background:var(--surface);border-radius:9px;box-shadow:0 1px 2px rgba(20,30,40,.14),0 4px 14px rgba(20,30,40,.14)}
+#dock button{height:32px;padding:0 10px;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);background:none;border:0;border-radius:6px;cursor:pointer}
+#dock button:hover{background:var(--wash)}
+#dock button[aria-expanded=true]{color:#fff;background:var(--accent)}
+#dock button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#estado-capas{margin-left:6px;font-weight:500;font-size:11.5px;opacity:.8}
+.pop{position:fixed;z-index:1002;left:12px;bottom:60px;width:320px;max-height:calc(100% - 84px);overflow:auto;padding:10px 14px 12px}
+.pop[hidden]{display:none}
+.pop-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.pop h2{margin:0;font-size:14px;font-weight:650}
+.pop-x{width:30px;height:30px;margin:-4px -6px -4px 0;font-size:18px;line-height:1;color:var(--ink-2);background:none;border:0;border-radius:6px;cursor:pointer}
+.pop-x:hover{background:var(--wash)}
+.pop #amenidades,.pop #apariencia{padding:0;border:0}
+.pop .fuente{padding:0 0 8px;border:0}
+@media (max-width:640px){
+  #izq{top:8px;left:8px;right:8px;width:auto;max-height:52%}
+  #busqueda h1,#busqueda .resumen{display:none}
+  #busqueda .campo-perfil{grid-column:auto}
+  #busqueda .controles{padding-top:6px}
+  #der{top:auto;left:8px;right:8px;bottom:56px;width:auto;max-height:48%}
+  #dock{left:8px;bottom:8px}
+  .pop{left:8px;right:8px;width:auto;bottom:56px;max-height:55%}
+  .cabecera{padding:10px 12px 8px}
+  .controles{padding:0 0 8px;grid-template-columns:1fr 1fr;gap:8px}
+  .campo-perfil{grid-column:1/-1}
+  input,select{height:40px;font-size:16px}
+  label{margin-bottom:2px}
+  .fuente{display:none}
+  #renta{padding:8px 12px 10px}
+  #amenidades{padding:8px 12px 10px}
+  #apariencia{padding:6px 12px 8px}
+  .nota-amen{display:none}
+  #f-foto{margin:-10px -12px 8px}
+  #f-foto img{height:120px}
+  #f-foto p{padding:3px 12px 0}
+  .nota{margin-bottom:6px}
+  #det-tabla{display:none}
+  #ficha{padding:10px 12px}
+}
+</style>
+</head>
+<body>
+<div id="mapa" role="application" aria-label="Mapa de colonias de la Ciudad de México"></div>
+<div id="izq">
+<section id="busqueda" class="tarjeta">
+  <h1>Colonias de la Ciudad de México</h1>
+  <p class="resumen" id="resumen" aria-live="polite"></p>
+  <div class="controles">
+    <div class="buscador">
+      <label class="oculto" for="buscar">Buscar colonia</label>
+      <input id="buscar" type="search" placeholder="Buscar colonia, ej. Narvarte" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="resultados" aria-autocomplete="list">
+      <ul id="resultados" role="listbox" hidden></ul>
+    </div>
+    <div>
+      <label for="alcaldia">Alcaldía</label>
+      <select id="alcaldia"><option value="">Toda la ciudad</option></select>
+    </div>
+    <div class="campo-perfil">
+      <label for="perfil">Perfil de zona</label>
+      <select id="perfil"><option value="">Todas las colonias</option></select>
+    </div>
+  </div>
+  <section id="perfil-res" hidden aria-live="polite">
+    <details class="plega" data-plega="perfil" open>
+    <summary>Colonias del perfil<span class="estado" id="perfil-cuenta"></span></summary>
+    <p id="perfil-txt"></p>
+    <ul id="perfil-lista"></ul>
+    </details>
+  </section>
+</section>
+<aside id="panel" class="tarjeta">
+  <section id="renta">
+    <details class="plega" data-plega="color" open>
+    <summary>Color y altura<span class="estado" id="estado-color"></span></summary>
+    <fieldset class="capas">
+      <legend>Color</legend>
+      <div class="opciones">
+        <label><input type="radio" name="color" value="renta" checked><span>Renta</span></label>
+        <label><input type="radio" name="color" value="seguridad"><span>Delitos</span></label>
+        <label><input type="radio" name="color" value="edad"><span>Antigüedad</span></label>
+        <label><input type="radio" name="color" value="altura"><span>Pisos</span></label>
+        <label><input type="radio" name="color" value="concurrencia"><span>Concurrencia</span></label>
+        <label><input type="radio" name="color" value="nada"><span>Nada</span></label>
+      </div>
+    </fieldset>
+    <p class="nota" id="renta-nota"></p>
+    <ul class="escala" id="escala"></ul>
+    <div class="claves" id="claves">
+      <span><i></i><span id="clave-sin">Sin estimación</span></span>
+    </div>
+    <label class="ajuste"><input type="checkbox" id="ajuste-vista"> Comparar solo lo que ves en pantalla</label>
+    <p class="ajuste-ayuda">Los colores y las alturas se recalculan al moverte.</p>
+    <fieldset class="capas capas-altura">
+      <legend>Altura</legend>
+      <div class="opciones">
+        <label><input type="radio" name="alto" value="plano" checked><span>Plano</span></label>
+        <label><input type="radio" name="alto" value="renta"><span>Renta</span></label>
+        <label><input type="radio" name="alto" value="seguridad"><span>Delitos</span></label>
+        <label><input type="radio" name="alto" value="edad"><span>Antigüedad</span></label>
+        <label><input type="radio" name="alto" value="altura"><span>Pisos</span></label>
+        <label><input type="radio" name="alto" value="concurrencia"><span>Concurrencia</span></label>
+      </div>
+    </fieldset>
+    <p class="nota-3d" id="nota-3d" hidden></p>
+    </details>
+  </section>
+</aside>
+</div>
+<div id="der">
+  <section id="comp" class="tarjeta" hidden aria-live="polite">
+    <details class="plega" data-plega="comparar" open>
+    <summary><span id="comp-titulo"></span></summary>
+    <button id="comp-limpiar" type="button">Limpiar</button>
+    <div id="comp-tabla"></div>
+    <p class="ayuda" id="comp-ayuda"></p>
+    </details>
+  </section>
+  <section id="ficha" class="tarjeta" hidden aria-live="polite">
+    <div id="f-foto"></div>
+    <p id="f-nota-local" hidden></p>
+    <div class="ficha-top"><h2 id="f-nombre"></h2><button id="f-comparar" type="button"></button><button id="cerrar" type="button" aria-label="Cerrar ficha">×</button></div>
+    <dl>
+      <dt>Alcaldía</dt><dd id="f-alc"></dd>
+      <dt>Tipo</dt><dd id="f-tipo"></dd>
+    </dl>
+    <p class="bf-ayuda">Cada barra indica su lugar entre las colonias de la ciudad. La marca central es la mediana. No significa mejor ni peor.</p>
+    <details class="plega plega-ficha" data-plega="f-renta" open>
+      <summary>Renta</summary>
+      <div id="bar-renta"></div>
+      <p class="renta-nota" id="f-renta-nota"></p>
+      <span id="f-renta" hidden></span>
+    </details>
+    <details class="plega plega-ficha" data-plega="f-delitos" open>
+      <summary>Delitos</summary>
+      <div id="bar-delitos"></div>
+      <details class="f-detalle"><summary>Ver cifras</summary>
+        <span id="f-seg" hidden></span>
+        <p class="renta-nota" id="f-seg-nota"></p>
+      </details>
+    </details>
+    <details class="plega plega-ficha" data-plega="f-edificios" open>
+      <summary>Edificios y zona</summary>
+      <div id="bar-zona"></div>
+      <dl>
+        <dt>Superficie</dt><dd id="f-ha"></dd>
+        <dt>Viviendas</dt><dd id="f-viv"></dd>
+        <dt>Zona sísmica</dt><dd id="f-sis"></dd>
+      </dl>
+      <details class="f-detalle"><summary>Ver detalle</summary>
+        <dl>
+          <dt>Pisos</dt><dd id="f-alt"></dd><dd class="renta-nota" id="f-alt-nota"></dd>
+          <dt>Construcción</dt><dd id="f-anio"></dd><dd class="renta-nota" id="f-anio-nota"></dd>
+          <dt>Actividad</dt><dd id="f-con"></dd><dd class="renta-nota" id="f-con-nota"></dd>
+          <dt>Ingreso</dt><dd id="f-ing"></dd>
+        </dl>
+      </details>
+    </details>
+    <details class="plega plega-ficha" data-plega="f-cerca" open>
+      <summary>Transporte y alrededores</summary>
+      <div id="bar-transporte"></div>
+      <dl><dt>Metro</dt><dd id="f-metro"></dd><dt>Metrobús</dt><dd id="f-mb"></dd></dl>
+      <p id="f-cerca"></p>
+      <p id="f-enlaces"></p>
+    </details>
+  </section>
+</div>
+<nav id="dock" aria-label="Opciones del mapa">
+  <button type="button" data-pop="pop-capas" aria-expanded="false" aria-controls="pop-capas">Capas<span id="estado-capas"></span></button>
+  <button type="button" data-pop="pop-apariencia" aria-expanded="false" aria-controls="pop-apariencia">Apariencia</button>
+  <button type="button" data-pop="pop-fuentes" aria-expanded="false" aria-controls="pop-fuentes">Fuentes</button>
+</nav>
+<section id="pop-capas" class="pop tarjeta" hidden aria-label="Capas del mapa">
+  <div class="pop-top"><h2>Mostrar en el mapa</h2><button type="button" class="pop-x" aria-label="Cerrar">×</button></div>
+  <div id="amenidades">
+    <div class="checks">
+      <label><input type="checkbox" data-capa="transporte" checked><i style="background:#6250d6"></i>Transporte</label>
+      <label><input type="checkbox" data-capa="parques" checked><i style="background:#008300"></i>Parques</label>
+      <label><input type="checkbox" data-capa="turismo"><i style="background:#d55181"></i>Turismo y cultura</label>
+      <label><input type="checkbox" data-capa="servicios"><i style="background:#eda100"></i>Servicios</label>
+    </div>
+    <details class="ley-iconos"><summary>Qué es cada ícono</summary><div id="ley-iconos"></div></details>
+    <p class="nota-amen">Se muestran primero los más importantes; al acercarte aparecen más. Íconos más grandes, más importantes: en el Metro por pasajeros; en lo demás, una aproximación por tipo, superficie y si es muy conocido. Puede faltar algo: viene de OpenStreetMap. Las zonas turísticas son una aproximación, no una delimitación oficial.</p>
+</div>
+</section>
+<section id="pop-apariencia" class="pop tarjeta" hidden aria-label="Apariencia del mapa">
+  <div class="pop-top"><h2>Apariencia</h2><button type="button" class="pop-x" aria-label="Cerrar">×</button></div>
+  <div id="apariencia">
+    <label class="ap-t" for="ap-color">Color de colonias<output id="ap-color-v"></output></label>
+    <input class="ap-r" id="ap-color" type="range" min="10" max="100" step="5" value="100">
+    <label class="ap-t" for="ap-mapa">Transporte, parques y puntos<output id="ap-mapa-v"></output></label>
+    <input class="ap-r" id="ap-mapa" type="range" min="0" max="100" step="5" value="100">
+    <label class="ap-t" for="ap-fondo">Mapa de fondo y calles<output id="ap-fondo-v"></output></label>
+    <input class="ap-r" id="ap-fondo" type="range" min="10" max="100" step="5" value="100">
+    <label class="ajuste"><input type="checkbox" id="ap-bordes"> Resaltar bordes de colonias</label>
+    <button class="ap-reset" id="ap-reset" type="button">Restablecer</button>
+</div>
+</section>
+<section id="pop-fuentes" class="pop tarjeta" hidden aria-label="Fuentes de los datos">
+  <div class="pop-top"><h2>Fuentes</h2><button type="button" class="pop-x" aria-label="Cerrar">×</button></div>
+  <p class="fuente">Límites: <a href="https://datos.cdmx.gob.mx/dataset/catalogo-de-colonias-datos-abiertos" target="_blank" rel="noopener">Catálogo de colonias</a>, Datos Abiertos CDMX (ADIP), CC BY 4.0. Simplificados para el mapa; son orientativos, no legales. Renta estimada: modelo propio. Nivel por alcaldía: promedios de departamentos de la Secretaría de Vivienda CDMX (primer informe, noviembre de 2025, según <a href="https://www.eluniversal.com.mx/metropoli/en-cinco-alcaldiaslas-rentas-mas-caras-de-la-ciudad-de-mexico/" target="_blank" rel="noopener">El Universal</a>), que declara basarse en análisis de portales inmobiliarios; publica 7 alcaldías y las otras 9 se estiman. Diferencias entre colonias: precios por noche y mensuales de <a href="https://insideairbnb.com/get-the-data/" target="_blank" rel="noopener">Inside Airbnb</a> (CC BY 4.0, septiembre de 2026), valor del suelo, ingreso, ubicación y colonias vecinas. Renta pagada: <a href="https://www.inegi.org.mx/programas/enigh/nc/2024/" target="_blank" rel="noopener">ENIGH 2024 del INEGI</a>. Fuente: INEGI, Encuesta Nacional de Ingresos y Gastos de los Hogares 2024. Medianas, escala y modelo son cálculo de este proyecto; no son cifras ni postura oficial del INEGI, ni cuentan con su aval. Otros datos de <a href="https://datos.cdmx.gob.mx" target="_blank" rel="noopener">Datos Abiertos CDMX</a>, CC BY 4.0: información catastral (SAF), carpetas de investigación (FGJ), Metro, Metrobús y afluencia (SEMOVI), e ingresos, vivienda, comercio, espacio público y áreas verdes (Instituto de Planeación Democrática y Prospectiva). Cambios: los datos se filtraron, cruzaron y resumieron por colonia, y los índices son cálculo propio. Amenidades y parques: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> y Datos Abiertos CDMX; <a href="datos/amenidades.json">descarga esta base</a> bajo la licencia <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Fotos: Wikimedia Commons; cada ficha indica autor y licencia.</p>
+    <details id="det-tabla">
+      <summary>Renta pagada por alcaldía (ENIGH 2024)</summary>
+      <div id="tabla-renta"></div>
+      <p class="fuente">Fuente: INEGI, ENIGH 2024. Mediana ponderada de departamentos rentados, calculada por este proyecto con los microdatos. La encuesta no está diseñada para dar detalle por alcaldía.</p>
+    </details>
+    <details id="det-aviso">
+      <summary>Aviso legal</summary>
+      <p class="fuente">Proyecto independiente y sin fines oficiales. No está afiliado a las fuentes citadas ni cuenta con su aval; sus marcas pertenecen a sus dueños.</p>
+      <p class="fuente">La información es orientativa, puede tener errores o estar desactualizada y se ofrece sin garantía. No es un avalúo, una oferta ni asesoría legal, financiera o inmobiliaria. Compruébala antes de tomar decisiones.</p>
+      <p class="fuente">Las rentas son aproximaciones propias, no precios de una vivienda concreta. Los datos de delitos son denuncias registradas: no miden todos los delitos, no prueban que una zona sea segura o peligrosa y no señalan a personas, negocios ni vecinos.</p>
+    </details>
+</section>
+<div id="tip" hidden></div>
+<div id="aviso" role="alert" hidden></div>
+<script>/*__MAPLIBRE_JS__*/</script>
+<script>const COLONIAS=/*__COLONIAS__*/;const ALCALDIAS=/*__ALCALDIAS__*/;const COL3D=/*__COL3D__*/;const RENTA=/*__RENTA__*/;const ESTIM=/*__ESTIM__*/;const INFO=/*__INFO__*/;const FOTOS=/*__FOTOS__*/;const AMEN=/*__AMEN__*/;const SEG=/*__SEG__*/;const ANT=/*__ANT__*/;const ALT=/*__ALT__*/;const PERFILES=/*__PERFILES__*/;const NOTAS={};const CON=/*__CON__*/;</script>
+<script>
+const $=id=>document.getElementById(id);
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>n.toLocaleString('es-MX');
+const ORDEN=(a,b)=>a.localeCompare(b,'es');
+
+/* Colonias con el mismo nombre en la misma alcaldía se tratan como una sola */
+const grupos=new Map();
+function extender(b,g){
+  const rec=c=>{if(typeof c[0]==='number'){b[0]=Math.min(b[0],c[0]);b[1]=Math.min(b[1],c[1]);b[2]=Math.max(b[2],c[0]);b[3]=Math.max(b[3],c[1])}else c.forEach(rec)};
+  rec(g.coordinates);return b;
+}
+const NUEVO=()=>[Infinity,Infinity,-Infinity,-Infinity];
+COLONIAS.features.forEach(f=>{
+  const p=f.properties,k=p.colonia+'|'+p.alc;p.k=k;
+  if(!grupos.has(k))grupos.set(k,{p,claves:[],busca:norm(p.colonia),lim:NUEVO()});
+  const g=grupos.get(k);g.claves.push(p.cve_col);extender(g.lim,f.geometry);
+});
+const limAlc=new Map(ALCALDIAS.features.map(f=>[f.properties.alc,extender(NUEVO(),f.geometry)]));
+const CIUDAD=[...limAlc.values()].reduce((a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]);
+/* Renta: se une por nombre de alcaldía y clave de colonia */
+const dinero=n=>'$'+fmt(n);
+const licFoto=l=>{const m=/^CC (BY(?:-SA)?) ([0-9.]+)$/.exec(l);return m?`<a href="https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/deed.es" target="_blank" rel="noopener noreferrer">${esc(l)}</a>`:esc(l)};
+const BANDAS=[[10000,'#86b6ef','< 10 mil'],[15000,'#5598e7','10–15'],[20000,'#2a78d6','15–20'],[30000,'#1c5cab','20–30'],[Infinity,'#0d366b','≥ 30 mil']];
+const COLOR_RENTA=['step',['get','renta'],BANDAS[0][1],10000,BANDAS[1][1],15000,BANDAS[2][1],20000,BANDAS[3][1],30000,BANDAS[4][1]];
+const BANDAS_SEG=[[20,'#ee9468','0–20'],[40,'#e4743f','20–40'],[60,'#c9511f','40–60'],[80,'#9a3c17','60–80'],[101,'#65260e','80–100']];
+const COLOR_SEG=['step',['get','seg'],BANDAS_SEG[0][1],20,BANDAS_SEG[1][1],40,BANDAS_SEG[2][1],60,BANDAS_SEG[3][1],80,BANDAS_SEG[4][1]];
+const BANDAS_ANT=[[1975,'#0a4739','≤ 1975'],[1985,'#12705a','75–85'],[1995,'#1f9674','85–95'],[2005,'#45ad8c','95–05'],[9999,'#6ac4a6','≥ 2005']];
+const COLOR_ANT=['step',['get','ant'],BANDAS_ANT[0][1],1975,BANDAS_ANT[1][1],1985,BANDAS_ANT[2][1],1995,BANDAS_ANT[3][1],2005,BANDAS_ANT[4][1]];
+const BANDAS_ALT=[[0,'#a99be8','1–2 pisos'],[1,'#8674dd','3–5'],[2,'#6250d6','6–10'],[3,'#43359f','11 o más']];
+const COLOR_ALT=['match',['get','alt'],0,BANDAS_ALT[0][1],1,BANDAS_ALT[1][1],2,BANDAS_ALT[2][1],3,BANDAS_ALT[3][1],'#ffffff'];
+const COLOR_METRO=['match',['get','l'],'1','#F04E98','2','#005EB8','3','#AF9800','4','#6BBBAE','5','#FFD100','6','#DA291C','7','#E87722','8','#009A44','9','#512F2E','A','#981D97','B','#7f8a84','12','#B0A32A','#555555'];
+const COLOR_CON=['interpolate',['linear'],['get','conh'],0,'#f4dbe5',.1,'#e298b6',.3,'#c95a87',.6,'#9c2a56',1,'#4a1027'];
+const BANDAS_CON=[[.1,'#e298b6','Baja'],[.25,'#d87ea2',''],[.45,'#c95a87',''],[.7,'#9c2a56',''],[2,'#4a1027','Alta']];
+const ALTO={
+  renta:{k:'renta',expr:['interpolate',['linear'],['get','renta'],5000,8,10000,350,20000,1300,35000,2300,70000,3200],txt:'más cara'},
+  seguridad:{k:'seg',expr:['interpolate',['linear'],['get','seg'],0,8,50,350,80,1100,100,2800],txt:'índice de delitos más alto'},
+  edad:{k:'ant',expr:['interpolate',['linear'],['get','ant'],1966,2800,1985,1100,2005,280,2020,10],txt:'construcción más vieja'},
+  altura:{k:'alt',expr:['match',['get','alt'],0,60,1,450,2,1400,3,2800,0],txt:'edificios con más pisos'},
+  concurrencia:{k:'conh',expr:['+',12,['*',['get','conh'],2800]],txt:'más concurrida'}
+};
+const altoActual=()=>document.querySelector('input[name=alto]:checked').value;
+const mil=n=>Math.round(n/1000);
+ALCALDIAS.features.forEach(({properties:p})=>{
+  const r=RENTA.alcaldias[p.alc];
+  if(r){p.renta=r.precio;p.rtxt=(r.of?'':'≈')+dinero(r.precio)}
+});
+COLONIAS.features.forEach(({properties:p})=>{
+  const e=ESTIM[p.cve_col];
+  if(e){p.renta=e.e;p.rtxt=`$${mil(e.lo)}–${mil(e.hi)} mil`;p.est=1}
+  if(SEG[p.cve_col])p.seg=SEG[p.cve_col].p;
+  if(ANT[p.cve_col])p.ant=ANT[p.cve_col].m;
+  if(ALT[p.cve_col])p.alt=ALT[p.cve_col].b;
+  if(CON[p.cve_col]){p.con=CON[p.cve_col].p;p.conh=CON[p.cve_col].h}
+});
+const puntos=(fc)=>({type:'FeatureCollection',features:fc.features.map(f=>({type:'Feature',properties:f.properties,geometry:{type:'Point',coordinates:[f.properties.lx,f.properties.ly]}}))});
+
+/* Margen para que el panel no tape lo encuadrado; si no cabe, sin margen */
+function relleno(){
+  const r=$('izq').getBoundingClientRect(),W=innerWidth,H=innerHeight;
+  const hayDer=!$('comp').hidden||!$('ficha').hidden,cd=$('der').getBoundingClientRect();
+  const m=W>640?{top:24,left:r.right+16,right:hayDer?cd.width+28:56,bottom:32}:{top:r.bottom+12,left:16,right:16,bottom:hayDer?cd.height+64:64};
+  return (W-m.left-m.right<160||H-m.top-m.bottom<160)?{top:8,left:8,right:8,bottom:8}:m;
+}
+/* Si el mapa aún no tiene tamaño (pestaña en segundo plano), encuadra en cuanto lo tenga */
+let pendiente=null;
+function encuadrar(b,maxZoom=18,duration=600){
+  const c=map.getContainer();
+  if(c.clientWidth<50||c.clientHeight<50){pendiente=[b,maxZoom];return}
+  pendiente=null;
+  if(typeof pararVuelta==='function')pararVuelta();
+  map.fitBounds(b,{padding:relleno(),maxZoom,duration,bearing:map.getBearing(),pitch:map.getPitch()});
+}
+
+const map=new maplibregl.Map({
+  container:'mapa',
+  style:'https://tiles.openfreemap.org/styles/positron',
+  center:[-99.14,19.35],zoom:9.5,minZoom:8,maxZoom:18,
+  maxPitch:70,
+  attributionControl:false
+});
+map.touchZoomRotate.disableRotation();
+map.addControl(new maplibregl.NavigationControl({showCompass:true,visualizePitch:true}),'bottom-right');
+const ICONO_VUELTA='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3v5h-5"/></svg>';
+const ICONO_PARAR='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>';
+map.addControl({
+  onAdd(){
+    const d=document.createElement('div');d.className='maplibregl-ctrl maplibregl-ctrl-group';
+    d.innerHTML=`<button id="vuelta" type="button" aria-pressed="false" aria-label="Vuelta en helicóptero" title="Vuelta en helicóptero">${ICONO_VUELTA}</button>`;
+    return d;
+  },
+  onRemove(){}
+},'bottom-right');
+map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Colonias: <a href="https://datos.cdmx.gob.mx/dataset/catalogo-de-colonias-datos-abiertos" target="_blank" rel="noopener">ADIP CDMX</a>, CC BY 4.0 · Amenidades: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>, ODbL · Renta estimada, cálculo propio con Secretaría de Vivienda CDMX, Inside Airbnb e INEGI (ENIGH 2024)'}),'bottom-right');
+
+let cargado=false;
+map.on('error',e=>{
+  if(cargado||map.isStyleLoaded())return;
+  $('aviso').textContent='No se pudo cargar el mapa base. Revisa tu conexión a internet.';$('aviso').hidden=false;
+});
+
+const NADA=['==',['get','k'],''];
+const NOMBRE_DATO={renta:'Renta',seguridad:'Delitos',edad:'Antigüedad',altura:'Pisos',concurrencia:'Concurrencia'};
+function valorDato(v,p){
+  if(v==='renta')return p.rtxt||'Sin estimación';
+  if(v==='seguridad')return p.seg!=null?`${p.seg} de 100`:'Sin dato';
+  if(v==='edad')return p.ant!=null?(p.ant<=1966?'1966 o antes':String(p.ant)):'Sin dato';
+  if(v==='altura')return p.alt!=null?`${BANDAS_ALT[p.alt][2].replace(' pisos','')} pisos`:'Sin dato';
+  if(v==='concurrencia')return p.conh!=null?`${Math.round(p.conh*100)} de 100`:'Sin dato';
+  return '';
+}
+function tipColonia(p){
+  const c=colorActual(),a=altoActual();
+  const linea=(t,v)=>`<small>${t}: ${esc(NOMBRE_DATO[v])}, ${esc(valorDato(v,p))}</small>`;
+  const dos=[...(NOMBRE_DATO[c]?[linea('Color',c)]:[]),...(NOMBRE_DATO[a]?[linea('Altura',a)]:[])];
+  return `<b>${esc(p.colonia)}</b><small>${esc(p.alc)}</small>${dos.join('')}`;
+}
+const detalleAm=q=>q.r?`${q.t}, unos ${fmt(q.r)} pasajeros al día`:q.t;
+const TINTA='#2f3b47';
+map.on('load',()=>{
+  cargado=true;
+  const antes='waterway_line_label';
+  /* Los nombres de barrio del mapa base compiten con los oficiales */
+  ['label_other','label_city','label_city_capital','label_village','label_town'].forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility','none'));
+  map.addSource('colonias',{type:'geojson',data:COLONIAS});
+  map.addSource('alcaldias',{type:'geojson',data:ALCALDIAS});
+  map.addSource('col-pts',{type:'geojson',data:puntos(COLONIAS)});
+  map.addSource('alc-pts',{type:'geojson',data:puntos(ALCALDIAS)});
+  map.addLayer({id:'col-seg',type:'fill',source:'colonias',filter:['has','seg'],layout:{visibility:'none'},paint:{'fill-color':COLOR_SEG,'fill-opacity':.72}},antes);
+  map.addLayer({id:'col-ant',type:'fill',source:'colonias',filter:['has','ant'],layout:{visibility:'none'},paint:{'fill-color':COLOR_ANT,'fill-opacity':.75}},antes);
+  map.addLayer({id:'col-alt',type:'fill',source:'colonias',filter:['has','alt'],layout:{visibility:'none'},paint:{'fill-color':COLOR_ALT,'fill-opacity':.75}},antes);
+  map.addLayer({id:'col-con',type:'fill',source:'colonias',filter:['has','conh'],layout:{visibility:'none'},paint:{'fill-color':COLOR_CON,'fill-opacity':.78}},antes);
+  map.addLayer({id:'col-est',type:'fill',source:'colonias',filter:['==',['get','est'],1],paint:{'fill-color':COLOR_RENTA,'fill-opacity':.85}},antes);
+  map.addLayer({id:'col-renta',type:'fill',source:'colonias',filter:['==',['get','pub'],1],paint:{'fill-color':COLOR_RENTA,'fill-opacity':.85}},antes);
+  map.addLayer({id:'col-fill',type:'fill',source:'colonias',paint:{'fill-color':TINTA,'fill-opacity':.03}},antes);
+  map.addLayer({id:'col-hover',type:'fill',source:'colonias',filter:NADA,paint:{'fill-color':TINTA,'fill-opacity':.16}},antes);
+  map.addLayer({id:'col-line',type:'line',source:'colonias',paint:{'line-color':TINTA,'line-opacity':.5,'line-width':['interpolate',['linear'],['zoom'],9,.25,12,.6,15,1]}},antes);
+  map.addLayer({id:'col-fuera',type:'fill',source:'colonias',filter:NADA,paint:{'fill-color':'#fff','fill-opacity':.68}},antes);
+  map.addLayer({id:'alc-line',type:'line',source:'alcaldias',paint:{'line-color':'#1c2530','line-opacity':.8,'line-width':['interpolate',['linear'],['zoom'],9,1,13,2]}},antes);
+  map.addLayer({id:'col-renta-borde',type:'line',source:'colonias',filter:['==',['get','pub'],1],paint:{'line-color':'#111','line-width':['interpolate',['linear'],['zoom'],10,.6,14,1.8]}},antes);
+  map.addLayer({id:'perfil-fill',type:'fill',source:'colonias',filter:NADA,paint:{'fill-color':'#eb6834','fill-opacity':1}},antes);
+  const CALLE=(id,clases,min,casco,anchos)=>map.addLayer({id,type:'line',source:'openmaptiles','source-layer':'transportation',minzoom:min,filter:['in',['get','class'],['literal',clases]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':casco?'#16202b':'#ffffff','line-opacity':casco?.22:.72,'line-width':['interpolate',['linear'],['zoom'],...anchos.flatMap(([z,w])=>[z,casco?w+1.4:w])]}},antes);
+  CALLE('calle-menor-c',['tertiary','minor'],12.6,true,[[12.6,.25],[14,.7],[16,2.6],[18,7]]);
+  CALLE('calle-mayor-c',['motorway','trunk','primary','secondary'],10,true,[[10,.5],[12,1],[14,2],[16,4.5],[18,10]]);
+  CALLE('calle-menor',['tertiary','minor'],12.6,false,[[12.6,.25],[14,.7],[16,2.6],[18,7]]);
+  CALLE('calle-mayor',['motorway','trunk','primary','secondary'],10,false,[[10,.5],[12,1],[14,2],[16,4.5],[18,10]]);
+  map.addLayer({id:'perfil-line',type:'line',source:'colonias',filter:NADA,paint:{'line-color':'#111','line-width':['interpolate',['linear'],['zoom'],10,1,14,2.2]}},antes);
+  map.addLayer({id:'cmp-halo',type:'line',source:'colonias',filter:NADA,paint:{'line-color':'#fff','line-width':6}},antes);
+  map.addLayer({id:'cmp-line',type:'line',source:'colonias',filter:NADA,paint:{'line-color':'#111','line-width':3.2}},antes);
+  map.addLayer({id:'sel-halo',type:'line',source:'colonias',filter:NADA,paint:{'line-color':'#fff','line-width':6}},antes);
+  map.addLayer({id:'sel-line',type:'line',source:'colonias',filter:NADA,paint:{'line-color':'#111','line-width':3}},antes);
+  const halo={'text-color':'#1c2530','text-halo-color':'#fff','text-halo-width':1.5};
+  map.addLayer({id:'alc-et',type:'symbol',source:'alc-pts',maxzoom:12.5,layout:{'text-field':['get','alc'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],9,11,12,14],'text-max-width':7},paint:halo});
+  map.addLayer({id:'col-et',type:'symbol',source:'col-pts',filter:['!=',['get','pub'],1],minzoom:13,layout:{'text-field':['case',['has','rtxt'],['concat',['get','colonia'],'\n',['get','rtxt']],['get','colonia']],'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],13,11,16,14],'text-max-width':8},paint:halo});
+  map.addLayer({id:'col-et-renta',type:'symbol',source:'col-pts',filter:['==',['get','pub'],1],minzoom:12,layout:{'text-field':['concat',['get','colonia'],'\n',['get','rtxt']],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],12,11,16,14],'text-max-width':9},paint:halo});
+  const pc=g=>({type:'FeatureCollection',features:AMEN.puntos[g].map(a=>({type:'Feature',properties:{n:a[2],t:a[3],s:a[4]||1,...(a[5]?{r:a[5]}:{})},geometry:{type:'Point',coordinates:[a[0],a[1]]}}))});
+  map.addSource('parques',{type:'geojson',data:AMEN.parques});
+  map.addSource('lineas',{type:'geojson',data:AMEN.lineas});
+  ['transporte','turismo','servicios'].forEach(g=>map.addSource('p-'+g,{type:'geojson',data:pc(g)}));
+  map.addLayer({id:'par-fill',type:'fill',source:'parques',paint:{'fill-color':'#008300','fill-opacity':.42}},antes);
+  map.addLayer({id:'par-line',type:'line',source:'parques',paint:{'line-color':'#008300','line-width':.8}},antes);
+  map.addLayer({id:'tur-calor',type:'heatmap',source:'p-turismo',maxzoom:13.5,paint:{'heatmap-weight':['/',['get','s'],3],'heatmap-radius':['interpolate',['linear'],['zoom'],9,12,13,34],'heatmap-intensity':['interpolate',['linear'],['zoom'],9,.5,13,1],'heatmap-opacity':['interpolate',['linear'],['zoom'],11,.7,13.5,0],'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(213,81,129,0)',.3,'rgba(213,81,129,.3)',1,'rgba(213,81,129,.8)']}},antes);
+  COL3D.features.forEach(f=>{f.properties=propsPorClave.get(f.properties.c)});
+  map.addLayer({id:'velo-fondo',type:'background',paint:{'background-color':'#f7f8f9','background-opacity':0}},map.getLayer('col-seg')?'col-seg':'col-fill');
+  map.addSource('col-3d',{type:'geojson',data:COL3D});
+  map.setLight({anchor:'viewport',color:'#ffffff',intensity:.55,position:[1.2,205,38]});
+  map.addLayer({id:'con-3d',type:'fill-extrusion',source:'col-3d',filter:['has','con'],layout:{visibility:'none'},paint:{'fill-extrusion-color':'#8f1d3f','fill-extrusion-opacity':.96,'fill-extrusion-base':0,'fill-extrusion-vertical-gradient':false,'fill-extrusion-height':0}},antes);
+  map.addLayer({id:'lin-mb',type:'line',source:'lineas',filter:['==',['get','t'],'Metrobús'],paint:{'line-color':'#5f6670','line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],10,.8,14,2]}},antes);
+  map.addLayer({id:'lin-metro',type:'line',source:'lineas',filter:['==',['get','t'],'Metro'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':COLOR_METRO,'line-width':['interpolate',['linear'],['zoom'],10,1.8,14,4]}},antes);
+  map.addLayer({id:'et-metro',type:'symbol',source:'lineas',minzoom:11,filter:['==',['get','t'],'Metro'],layout:{'symbol-placement':'line','symbol-spacing':420,'text-field':['concat','L',['get','l']],'text-font':['Noto Sans Bold'],'text-size':11},paint:{'text-color':'#111','text-halo-color':'#fff','text-halo-width':2}});
+  const MAYORES=['Metro','Metrobús','Tren Ligero','Tren Suburbano','Cablebús'];
+  map.addLayer({id:'et-trans',type:'symbol',source:'p-transporte',minzoom:14,filter:['in',['get','t'],['literal',MAYORES]],layout:{'text-field':['get','n'],'text-font':['Noto Sans Regular'],'text-size':11,'text-offset':[0,.9],'text-anchor':'top'},paint:{'text-color':'#3d2f9e','text-halo-color':'#fff','text-halo-width':1.5}});
+  map.addLayer({id:'cmp-et',type:'symbol',source:'col-pts',filter:NADA,layout:{'text-field':['get','colonia'],'text-font':['Noto Sans Bold'],'text-size':13,'text-allow-overlap':true},paint:{'text-color':'#111','text-halo-color':'#fff','text-halo-width':2}});
+  map.addLayer({id:'perfil-et',type:'symbol',source:'col-pts',minzoom:10.5,filter:NADA,layout:{'text-field':['get','colonia'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],10.5,10.5,14,13],'text-max-width':8},paint:{'text-color':'#111','text-halo-color':'#fff','text-halo-width':1.6}});
+  map.addSource('par-3d-src',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'par-3d',type:'fill-extrusion',source:'par-3d-src',layout:{visibility:'none'},paint:{'fill-extrusion-color':'#3f9a4c','fill-extrusion-vertical-gradient':false,'fill-extrusion-base':alturaPorZoom('hb',[0,0,0,0,0]),'fill-extrusion-height':alturaPorZoom('ht',[24,14,5,2,.8])}},antes);
+  map.addSource('calle-3d-src',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'calle-3d',type:'fill-extrusion',source:'calle-3d-src',layout:{visibility:'none'},paint:{'fill-extrusion-color':'#ffffff','fill-extrusion-opacity':.72,'fill-extrusion-vertical-gradient':false,'fill-extrusion-base':alturaPorZoom('hb',[0,0,0,0,0]),'fill-extrusion-height':alturaPorZoom('ht',[14,8,2.5,1,.4])}},antes);
+  map.addSource('lin-3d-src',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'lin-3d',type:'fill-extrusion',source:'lin-3d-src',layout:{visibility:'none'},paint:{'fill-extrusion-color':['case',['==',['get','t'],'Metro'],COLOR_METRO,'#5f6670'],'fill-extrusion-vertical-gradient':false,'fill-extrusion-base':alturaPorZoom('hb',[0,0,0,0,0]),'fill-extrusion-height':alturaPorZoom('ht',[30,18,6,2.5,1])}},antes);
+  map.addLayer(ICONOS,antes);
+  map.addLayer(ETIQUETAS,antes);
+  aplicarRenta();
+  aplicarAmenidades();
+  aplicarApariencia();
+  aplicarFiltros();
+
+  /* Hover y clic sobre colonias */
+  const tip=$('tip');let hover=null;
+  const capasCol=()=>map.getLayoutProperty('con-3d','visibility')==='visible'?['con-3d','col-fill']:['col-fill'];
+  map.on('mousemove',e=>{
+    const cf=map.queryRenderedFeatures(e.point,{layers:capasCol()})[0];
+    if(!cf){
+      if(hover){hover=null;map.setFilter('col-hover',NADA)}
+      tip.hidden=true;map.getCanvas().style.cursor='';return;
+    }
+    const p=cf.properties;
+    const capasPar=['par-fill','par-3d'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none');
+    const am=pickIcono(e.point)||(capasPar.length?map.queryRenderedFeatures(e.point,{layers:capasPar})[0]:null);
+    if(hover!==p.k){hover=p.k;map.setFilter('col-hover',['==',['get','k'],hover]);colorVolumen.hover=p.k;if(altoActual()!=='plano')colorVolumen(true)}
+    tip.innerHTML=am&&am.layer.id!=='par-fill'&&am.layer.id!=='par-3d'?`<b>${esc(am.properties.n||am.properties.t)}</b><small>${esc(detalleAm(am.properties))}</small>`:am&&am.properties.n?`<b>${esc(am.properties.n)}</b><small>Parque · ${esc(p.colonia)}</small>`:tipColonia(p);
+    tip.hidden=false;
+    const x=e.originalEvent.clientX,y=e.originalEvent.clientY,w=tip.offsetWidth,h=tip.offsetHeight;
+    tip.style.left=Math.max(4,Math.min(innerWidth-w-4,x-w/2))+'px';
+    tip.style.top=(y-h-12<4?y+16:y-h-12)+'px';
+    map.getCanvas().style.cursor='pointer';
+  });
+  map.getCanvas().addEventListener('mouseleave',()=>{hover=null;map.setFilter('col-hover',NADA);tip.hidden=true});
+  map.on('click',e=>{
+    const am=pickIcono(e.point);
+    if(am){new maplibregl.Popup({closeOnClick:true}).setLngLat(am.properties.lon!=null?[am.properties.lon,am.properties.lat]:am.geometry.coordinates).setHTML(`<b>${esc(am.properties.n||am.properties.t)}</b><small>${esc(detalleAm(am.properties))}</small>`).addTo(map);return}
+    const f=map.queryRenderedFeatures(e.point,{layers:capasCol()})[0];
+    if(f&&e.originalEvent.shiftKey){alternarComp(f.properties.k);return}
+    f?seleccionar(f.properties.k,true):limpiarSeleccion();
+  });
+  map.on('moveend',()=>{if(!vuelo&&$('ajuste-vista').checked&&!comp.length&&!filtroPerfil){colorVolumen();if(altoActual()!=='plano')aplicarAlto()}});
+  map.on('zoomend',()=>pintarPins());
+  map.on('moveend',()=>{if(!vuelo)callesPendientes=true});
+  map.on('idle',()=>{if(callesPendientes&&!vuelo)pintarCalles3D()});
+  map.on('pitchend',()=>{if(Math.abs(map.getPitch()-ultimoPitch)>5)pintarPins()});
+  map.on('moveend',()=>{if(ETIQUETAS.on&&!vuelo){ETIQUETAS.pendiente=true;map.triggerRepaint()}});
+  map.on('render',()=>{if(ETIQUETAS.on&&(ETIQUETAS.pendiente||((map.isMoving()||vuelo)&&performance.now()-ETIQUETAS.ultimo>(vuelo?1000:700))))ETIQUETAS.refrescar()});
+  map.on('resize',()=>{if(pendiente)encuadrar(pendiente[0],pendiente[1],0)});
+  encuadrar(CIUDAD,18,0);
+});
+
+/* Selección */
+let vuelo=null;
+let seleccion=null,filtroAlc='',filtroPerfil='',comp=[];
+const META={
+  renta:{k:'renta',ramp:['#86b6ef','#5598e7','#2a78d6','#1c5cab','#0d366b'],f:v=>`$${fmt(Math.round(v/100)/10)} mil`,d:v=>`$${fmt(Math.round(v/100)/10)} mil`},
+  seguridad:{k:'seg',ramp:['#ee9468','#e4743f','#c9511f','#9a3c17','#65260e'],f:v=>String(Math.round(v)),d:v=>`${Math.round(v)} puntos`},
+  edad:{k:'ant',ramp:['#0a4739','#12705a','#1f9674','#45ad8c','#6ac4a6'],f:v=>String(Math.round(v)),d:v=>`${Math.round(v)} años`},
+  altura:{k:'alt',ramp:['#a99be8','#8674dd','#6250d6','#43359f'],f:v=>['1–2','3–5','6–10','11+'][Math.round(v)]||'',d:v=>`${Math.round(v)} ${Math.round(v)===1?'rango':'rangos'} de pisos`},
+  concurrencia:{k:'conh',ramp:['#e298b6','#d87ea2','#c95a87','#9c2a56','#4a1027'],f:v=>`${Math.round(v*100)}/100`,d:v=>`${Math.round(v*100)} puntos`}
+};
+const DIV=['#2a78d6','#8fb3e2','#f0efec','#e09b8d','#c8402f'];
+function escalaActiva(){
+  const c=document.querySelector('input[name=color]:checked').value,m=META[c];
+  if(!m)return null;
+  const con=e=>['case',['has',m.k],e,'#dfe2e6'];
+  if(comp.length===1){
+    const p=grupos.get(comp[0]).p,ref=p[m.k];
+    if(ref==null)return {sin:true,texto:`${p.colonia} no tiene dato en esta vista.`};
+    const dif=COLONIAS.features.map(f=>f.properties[m.k]).filter(v=>v!=null).map(v=>Math.abs(v-ref)).sort((a,b)=>a-b);
+    const s=Math.max(dif[Math.floor(dif.length*.9)]||1,c==='altura'?1:1e-6);
+    return {tipo:'ref',expr:con(['interpolate',['linear'],['-',['get',m.k],ref],-s,DIV[0],-s/2,DIV[1],0,DIV[2],s/2,DIV[3],s,DIV[4]]),ramp:DIV,
+      labels:[`−${m.d(s)}`,'','igual','',`+${m.d(s)}`],texto:`En relación con ${p.colonia}: azul, menos; rojo, más; gris, parecido. Es una comparación, no indica si es mejor o peor.`};
+  }
+  const verAjuste=!comp.length&&!filtroPerfil&&$('ajuste-vista').checked&&cargado;
+  if(verAjuste){
+    const vis=[...new Set(map.queryRenderedFeatures({layers:['col-fill']}).map(f=>f.properties[m.k]).filter(v=>v!=null))].sort((a,b)=>a-b);
+    if(vis.length>=3){
+      const lo=vis[Math.floor(vis.length*.05)],hi=vis[Math.ceil(vis.length*.95)-1],n=m.ramp.length;
+      if(hi>lo)return {tipo:'vista',expr:con(['interpolate',['linear'],['get',m.k],...m.ramp.flatMap((col,i)=>[lo+(hi-lo)*i/(n-1),col])]),ramp:m.ramp,labels:m.ramp.map((_,i)=>m.f(lo+(hi-lo)*i/(n-1))),texto:`Comparando solo lo que ves: de ${m.f(lo)} a ${m.f(hi)}. Al moverte, cada color cambia de valor.`};
+    }
+  }
+  const fp=comp.length>=2?COLONIAS.features.map(f=>f.properties).filter(p=>comp.includes(p.k)):filtroPerfil?PERFILES[filtroPerfil].map(k=>propsPorClave.get(k)).filter(p=>!filtroAlc||p.alc===filtroAlc):null;
+  if(!fp||!fp.length)return null;
+  const vals=fp.map(p=>p[m.k]).filter(v=>v!=null);
+  if(!vals.length)return {sin:true,texto:'Estas colonias no tienen dato en esta vista.'};
+  const lo=Math.min(...vals),hi=Math.max(...vals),n=m.ramp.length;
+  const stops=m.ramp.flatMap((col,i)=>[lo+(hi-lo)*i/(n-1),col]);
+  const nombre=comp.length>=2?`tus ${comp.length} colonias`:'este perfil';
+  return {tipo:'grupo',expr:hi>lo?con(['interpolate',['linear'],['get',m.k],...stops]):con(m.ramp[Math.floor(n/2)]),ramp:m.ramp,
+    labels:hi>lo?m.ramp.map((_,i)=>m.f(lo+(hi-lo)*i/(n-1))):m.ramp.map((_,i)=>i===Math.floor(n/2)?m.f(lo):''),texto:hi>lo?`Escala ajustada a ${nombre}: de ${m.f(lo)} a ${m.f(hi)}. Solo compara dentro de este grupo.`:`Todas las colonias de ${nombre} tienen el mismo valor: ${m.f(lo)}.`};
+}
+function colorVolumen(soloHover){
+  const c=document.querySelector('input[name=color]:checked').value;
+  const con=(k,e)=>['case',['has',k],e,'#dfe2e6'];
+  const base=c==='renta'?con('renta',COLOR_RENTA):c==='seguridad'?con('seg',COLOR_SEG):c==='edad'?con('ant',COLOR_ANT):c==='altura'?con('alt',COLOR_ALT):c==='concurrencia'?con('conh',COLOR_CON):'#c5c9cf';
+  const es=escalaActiva(),activo=es&&es.expr?es.expr:base;
+  const col=(filtroPerfil||comp.length>=2)&&c==='nada'?'#eb6834':activo;
+  map.setPaintProperty('perfil-fill','fill-color',c==='nada'?'#eb6834':activo);
+  if(!soloHover)pintarPanelColor();
+  const hv=colorVolumen.hover;
+  map.setPaintProperty('con-3d','fill-extrusion-color',['case',['==',['get','k'],seleccion||''],'#111111',['==',['get','k'],altoActual()!=='plano'?(hv||''):''],'#ffb000',col]);
+}
+let filtroVol=null;
+/* Puntos 3D: cada uno sabe en qué colonia está y se dibuja sobre ella */
+let PUNTOS3D=null;
+function dentroAnillo(x,y,r){
+  let c=false;
+  for(let i=0,j=r.length-1;i<r.length;j=i++){
+    const [xi,yi]=r[i],[xj,yj]=r[j];
+    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;
+  }
+  return c;
+}
+function dentroGeom(x,y,g){
+  const pol=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+  return pol.some(p=>dentroAnillo(x,y,p[0])&&!p.slice(1).some(h=>dentroAnillo(x,y,h)));
+}
+let CAJAS=null;
+function coloniaEn(x,y,previa){
+  if(!CAJAS)CAJAS=COLONIAS.features.map(f=>({p:f.properties,g:f.geometry,b:extender(NUEVO(),f.geometry)}));
+  const en=c=>x>=c.b[0]&&x<=c.b[2]&&y>=c.b[1]&&y<=c.b[3]&&dentroGeom(x,y,c.g);
+  if(previa&&en(previa))return previa;
+  return CAJAS.find(en)||null;
+}
+function prepararPuntos3D(){
+  if(PUNTOS3D)return PUNTOS3D;
+  PUNTOS3D=[];
+  ['transporte','turismo','servicios'].forEach(gr=>AMEN.puntos[gr].forEach(a=>{
+    const x=a[0],y=a[1];
+    const q=coloniaEn(x,y);
+    PUNTOS3D.push({gr,x,y,n:a[2],t:a[3],s:a[4]||1,r:a[5],col:q?q.p:null});
+  }));
+  return PUNTOS3D;
+}
+/* Líneas 3D: tramos cortos, cada uno sobre la colonia que cruza */
+let TRAMOS3D=null;
+const KX=104500,KY=110700,LARGO_TRAMO=80;
+const LADO_CALLE=30;
+function prepararTramos3D(){
+  if(TRAMOS3D)return TRAMOS3D;
+  TRAMOS3D=[];
+  AMEN.lineas.features.forEach((f,fi)=>{
+    const c=f.geometry.coordinates;let prev=null;
+    for(let i=0;i<c.length-1;i++){
+      const [x0,y0]=c[i],[x1,y1]=c[i+1];
+      const m=Math.hypot((x1-x0)*KX,(y1-y0)*KY),n=Math.max(1,Math.ceil(m/LARGO_TRAMO));
+      const ux=(x1-x0)*KX/(m||1),uy=(y1-y0)*KY/(m||1),ox=-uy*LADO_CALLE/KX,oy=ux*LADO_CALLE/KY;
+      for(let j=0;j<n;j++){
+        const a=[x0+(x1-x0)*j/n,y0+(y1-y0)*j/n],b=[x0+(x1-x0)*(j+1)/n,y0+(y1-y0)*(j+1)/n];
+        const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,q=coloniaEn(mx,my,prev);
+        if(q)prev=q;
+        /* En una calle de borde, la línea corre sobre el techo más alto de los dos lados */
+        const cols=[...new Set([q,coloniaEn(mx+ox,my+oy,q),coloniaEn(mx-ox,my-oy,q)])].filter(Boolean).map(o=>o.p);
+        TRAMOS3D.push({a,b,t:f.properties.t,l:f.properties.l,cols,fi});
+      }
+    }
+  });
+  return TRAMOS3D;
+}
+function pintarLineas3D(vis,enVista,mpp,z){
+  map.setLayoutProperty('lin-3d','visibility',vis?'visible':'none');
+  if(!vis)return;
+  const u=Math.max(0,Math.min(1,(z-10)/4));
+  const ancho={Metro:(.9+1.1*u)*mpp,'Metrobús':(.4+.6*u)*mpp};
+  const fs=[];let ant=null;
+  prepararTramos3D().forEach(q=>{
+    const w=ancho[q.t]||ancho['Metrobús'];
+    const dx=(q.b[0]-q.a[0])*KX,dy=(q.b[1]-q.a[1])*KY,d=Math.hypot(dx,dy)||1;
+    const ux=dx/d,uy=dy/d;
+    const alt=q.cols.reduce((m,c)=>Math.max(m,enVista(c)?alturaBase(c):0),0);
+    /* Se alarga un poco para que no queden huecos en las curvas */
+    const A=[q.a[0]-ux*w/KX,q.a[1]-uy*w/KY],B=[q.b[0]+ux*w/KX,q.b[1]+uy*w/KY];
+    const nx=-uy*w/KX,ny=ux*w/KY;
+    fs.push({type:'Feature',properties:{t:q.t,l:q.l,hb:alt,ht:alt},geometry:{type:'Polygon',coordinates:[[[A[0]+nx,A[1]+ny],[B[0]+nx,B[1]+ny],[B[0]-nx,B[1]-ny],[A[0]-nx,A[1]-ny],[A[0]+nx,A[1]+ny]]]}});
+    /* Donde cambia de altura, baja por el muro en vez de cortarse */
+    if(ant&&ant.fi===q.fi&&ant.alt!==alt){
+      const X=q.a[0],Y=q.a[1],ax=w/KX,ay=w/KY;
+      fs.push({type:'Feature',properties:{t:q.t,l:q.l,hb:Math.min(ant.alt,alt),ht:Math.max(ant.alt,alt)},geometry:{type:'Polygon',coordinates:[[[X-ax,Y-ay],[X+ax,Y-ay],[X+ax,Y+ay],[X-ax,Y+ay],[X-ax,Y-ay]]]}});
+    }
+    ant={fi:q.fi,alt};
+  });
+  map.getSource('lin-3d-src').setData({type:'FeatureCollection',features:fs});
+}
+/* Parques 3D: cada pieza sobre el techo de la colonia que cubre */
+let firmaParques='';
+function pintarParques3D(vis,enVista,a){
+  map.setLayoutProperty('par-3d','visibility',vis?'visible':'none');
+  if(!vis)return;
+  const r=pinRango?pinRango.rg:{},firma=[a,r.lo,r.hi,filtroAlc,filtroPerfil,comp.join()].join('|');
+  if(firma===firmaParques)return;
+  firmaParques=firma;
+  const fs=AMEN.parques3d.features.map(f=>{
+    const c=f.properties.c?propsPorClave.get(f.properties.c):null,alt=c&&enVista(c)?alturaBase(c):0;
+    return {type:'Feature',properties:{n:f.properties.n,hb:alt,ht:alt},geometry:f.geometry};
+  });
+  map.getSource('par-3d-src').setData({type:'FeatureCollection',features:fs});
+}
+/* Calles 3D: se leen del mapa base y cada tramo va sobre el techo de su colonia */
+const ANCHO_CALLE={motorway:1.5,trunk:1.3,primary:1.1,secondary:.85,tertiary:.6,minor:.42};
+let NOMBRES_CALLE=[],callesPendientes=false;
+const claseVisible=(c,z)=>c==='motorway'||c==='trunk'||c==='primary'?z>=10:c==='secondary'?z>=11.5:c==='tertiary'?z>=13:c==='minor'?z>=14:false;
+function pintarCalles3D(){
+  callesPendientes=false;
+  if(altoActual()==='plano'||!enVistaActual)return;
+  const z=map.getZoom(),mpp=78271.5*Math.cos(19.4*Math.PI/180)/Math.pow(2,z);
+  const crece=Math.max(.6,Math.min(1.3,.75+(z-14)*.2));
+  const altura=cols=>cols.reduce((m,c)=>Math.max(m,enVistaActual(c)?alturaBase(c):0),0);
+  const b=map.getBounds(),mg=vuelo?.75:.15,mx=(b.getEast()-b.getWest())*mg,my=(b.getNorth()-b.getSouth())*mg;
+  const dentro=(x,y)=>x>=b.getWest()-mx&&x<=b.getEast()+mx&&y>=b.getSouth()-my&&y<=b.getNorth()+my;
+  const fs=[];let prev=null,total=0;const TOPE=14000,PASO=Math.max(70,mpp*14);
+  map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation'}).some(f=>{
+    const cl=f.properties.class;
+    if(!claseVisible(cl,z)||f.properties.brunnel==='tunnel')return false;
+    const w=ANCHO_CALLE[cl]*crece*mpp,lados=cl!=='minor';
+    const lineas=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.type==='MultiLineString'?f.geometry.coordinates:[];
+    for(const c of lineas)for(let i=0;i<c.length-1;i++){
+      const [x0,y0]=c[i],[x1,y1]=c[i+1];
+      if(!dentro(x0,y0)&&!dentro(x1,y1))continue;
+      const m=Math.hypot((x1-x0)*KX,(y1-y0)*KY);if(!m)continue;
+      const n=Math.max(1,Math.ceil(m/PASO)),ux=(x1-x0)*KX/m,uy=(y1-y0)*KY/m,nx=-uy*w/KX,ny=ux*w/KY,ox=-uy*LADO_CALLE/KX,oy=ux*LADO_CALLE/KY;
+      for(let j=0;j<n;j++){
+        if(++total>TOPE)return true;
+        const ax=x0+(x1-x0)*j/n,ay=y0+(y1-y0)*j/n,bx=x0+(x1-x0)*(j+1)/n,by=y0+(y1-y0)*(j+1)/n,mdx=(ax+bx)/2,mdy=(ay+by)/2;
+        const q=coloniaEn(mdx,mdy,prev);if(q)prev=q;
+        const cols=[q];
+        if(lados)cols.push(coloniaEn(mdx+ox,mdy+oy,q),coloniaEn(mdx-ox,mdy-oy,q));
+        const alt=altura([...new Set(cols)].filter(Boolean).map(o=>o.p));
+        const A=[ax-ux*w/KX,ay-uy*w/KY],B=[bx+ux*w/KX,by+uy*w/KY];
+        fs.push({type:'Feature',properties:{hb:alt,ht:alt},geometry:{type:'Polygon',coordinates:[[[A[0]+nx,A[1]+ny],[B[0]+nx,B[1]+ny],[B[0]-nx,B[1]-ny],[A[0]-nx,A[1]-ny],[A[0]+nx,A[1]+ny]]]}});
+      }
+    }
+    return false;
+  });
+  map.getSource('calle-3d-src').setData({type:'FeatureCollection',features:fs});
+  /* Nombres: uno por calle, en el tramo más largo que esté en pantalla */
+  const porNombre=new Map();
+  map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation_name'}).forEach(f=>{
+    const n=f.properties.name,cl=f.properties.class;
+    if(!n||!claseVisible(cl,z))return;
+    if(cl==='minor'&&z<15.2)return;
+    const c=f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.type==='MultiLineString'?f.geometry.coordinates[0]:null;
+    if(!c||c.length<2)return;
+    let L=0;for(let i=1;i<c.length;i++)L+=Math.hypot((c[i][0]-c[i-1][0])*KX,(c[i][1]-c[i-1][1])*KY);
+    const p=c[Math.floor(c.length/2)];
+    if(!dentro(p[0],p[1]))return;
+    const pri=(ANCHO_CALLE[cl]||0)*1000+L,e=porNombre.get(n);
+    if(!e||pri>e.pri)porNombre.set(n,{n,x:p[0],y:p[1],pri});
+  });
+  NOMBRES_CALLE=[...porNombre.values()].sort((a,b)=>b.pri-a.pri).slice(0,60);
+  ETIQUETAS.pendiente=true;map.triggerRepaint();
+}
+/* Altura por propiedades ya calculadas: misma escala por zoom que los bloques */
+const alturaPorZoom=(prop,grosor)=>['interpolate',['linear'],['zoom'],...[[9,1.25,0],[11,.85,1],[13,.32,2],[15,.1,3],[17,.03,4]].flatMap(([z,f,i])=>[z,['+',['*',f,['get',prop]],grosor[i]]])];
+/* Íconos: un dibujo por tipo de lugar. Mismo dibujo en plano y en 3D */
+const BUS='M6 4h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2v2h-3v-2H9v2H6v-2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM6 7v5h12V7zM6.3 14.500a1.200 1.200 0 1 0 2.400 0a1.200 1.200 0 1 0-2.400 0zM15.300 14.500a1.200 1.200 0 1 0 2.400 0a1.200 1.200 0 1 0-2.400 0z';
+const GLIFOS={
+  'Metro':{txt:'M'},
+  'Metrobús':{d:BUS},
+  'Trolebús':{d:'M7 0l3 3.500H8.300L5.500 1zM17 0l-3 3.500h1.700L18.500 1z'+BUS},
+  'Tren Ligero':{d:'M9 2h6v2H9zM7 5h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2l2 3h-2.500l-2-3h-5l-2 3H5l2-3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 8v4h10V8z'},
+  'Tren Suburbano':{d:'M12 2c5 0 8 1 8 4v10a3 3 0 0 1-3 3l2 3h-2.500l-2-3h-5l-2 3H5l2-3a3 3 0 0 1-3-3V6c0-3 3-4 8-4zM6 7v5h5V7zM13 7v5h5V7z'},
+  'Cablebús':{d:'M2 5l20-3v2L2 7zM11 6h2v3h-2zM7 9h10a2 2 0 0 1 2 2v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-7a2 2 0 0 1 2-2zM7 12v4h10v-4z'},
+  'Ecobici':{t:'M2 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0zM14 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0zM6 16l4-7h6l2 7M10 9l4 7H6M8.500 6h3M15 6h3l-2 3'},
+  'Atractivo':{d:'M12 2l3 6.600 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z'},
+  'Teatro':{d:'M4 4h16v8a8 8 0 0 1-16 0zM6.500 9a1.500 1.500 0 1 0 3 0a1.500 1.500 0 1 0-3 0zM14.500 9a1.500 1.500 0 1 0 3 0a1.500 1.500 0 1 0-3 0zM8 14c2 2.500 6 2.500 8 0z'},
+  'Museo':{d:'M12 2l10 5v2H2V7zM4 10h3v8H4zM10.500 10h3v8h-3zM17 10h3v8h-3zM2 19h20v3H2z'},
+  'Centro cultural':{d:'M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2s-1-2 0-3 2-1 4-1 3-1 3-3c0-5-4-9-9-9zM6 11a1.500 1.500 0 1 0 3 0a1.500 1.500 0 1 0-3 0zM10 7a1.500 1.500 0 1 0 3 0a1.500 1.500 0 1 0-3 0zM15 9a1.500 1.500 0 1 0 3 0a1.500 1.500 0 1 0-3 0z'},
+  'Monumento':{d:'M11 2h2l2 16H9zM6 19h12v3H6z'},
+  'Galería':{d:'M3 4h18v16H3zM5 6v12h14V6zM6.500 16.500l4-5 3 3.500 2-2 2 3.500z'},
+  'Zona arqueológica':{d:'M10 3h4v3h3v3h2v3h2v3h2v5H1v-5h2v-3h2V9h2V6h3z'},
+  'Mirador':{d:'M12 5c5 0 9 4 11 7-2 3-6 7-11 7S3 15 1 12c2-3 6-7 11-7zM8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0z'},
+  'Zoológico':{d:'M12 11c3 0 6 3 6 6 0 2-1.500 3-3 3-1 0-2-.5-3-.5s-2 .5-3 .5c-1.500 0-3-1-3-3 0-3 3-6 6-6zM3 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM17 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM7 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM13 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0z'},
+  'Parque temático':{t:'M4 11a8 8 0 1 0 16 0a8 8 0 1 0-16 0zM12 3v16M4 11h16M6.300 5.300l11.400 11.400M17.700 5.300L6.300 16.700M8 22l4-6 4 6'},
+  'Castillo':{d:'M3 3h3v2h2V3h3v2h2V3h3v2h2V3h3v18H3zM10 21v-5a2 2 0 0 1 4 0v5z'},
+  'Escuela':{d:'M11 2h6v3h-4v2l9 5v2h-2v7H4v-7H2v-2l9-5zM10 21v-4h4v4z'},
+  'Farmacia':{txt:'Rx',k:.8},
+  'Banco':{txt:'$'},
+  'Clínica':{d:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'},
+  'Supermercado':{d:'M2 3h3l1 3h16l-3 9H8L5 5H2zM7 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM15 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0z'},
+  'Mercado':{d:'M3 3h18l2 7a3 3 0 0 1-5.500 1.500a3 3 0 0 1-5.500 0a3 3 0 0 1-5.500 0A3 3 0 0 1 1 10zM4 14h16v8H4zM7 16v6h5v-6z'},
+  'Universidad':{d:'M12 3L1 9l11 6 9-4.900V17h2V9zM6 14.500V18c2 2.500 10 2.500 12 0v-3.500L12 18z'},
+  'Hospital':{txt:'H'},
+  'Centro comercial':{d:'M5 8h14l1.500 14H3.500zM8 8V6a4 4 0 0 1 8 0v2h-2V6a2 2 0 0 0-4 0v2z'},
+  'Biblioteca':{d:'M4 3h4v18H4zM9.500 6h4v15h-4zM15.500 5l3.700-1 3 16.500-3.700 1z'},
+  'Policía':{d:'M12 2l9 3v6c0 6-4 9-9 11-5-2-9-5-9-11V5z'},
+  'Correos':{d:'M2 5h20v14H2zM4 7.500V17h16V7.500L12 13z'}
+};
+const GRUPO_TIPOS={transporte:['Metro','Metrobús','Tren Ligero','Tren Suburbano','Cablebús','Trolebús','Ecobici'],turismo:['Museo','Teatro','Centro cultural','Galería','Monumento','Zona arqueológica','Castillo','Zoológico','Parque temático','Mirador','Atractivo'],servicios:['Hospital','Clínica','Farmacia','Escuela','Universidad','Biblioteca','Supermercado','Mercado','Centro comercial','Banco','Policía','Correos']};
+const COLOR_GRUPO={transporte:['#6250d6','#fff'],turismo:['#c23d70','#fff'],servicios:['#eda100','#1c2530']};
+const CELDA=128,ATLAS_LADO=1024,ATLAS_COLS=8;
+const ATLAS=(()=>{
+  const c=document.createElement('canvas');c.width=c.height=ATLAS_LADO;
+  const x=c.getContext('2d'),pos={};
+  let i=0;
+  Object.entries(GRUPO_TIPOS).forEach(([g,ts])=>ts.forEach(t=>{
+    const cx=(i%ATLAS_COLS)*CELDA,cy=Math.floor(i/ATLAS_COLS)*CELDA;pos[t]=[cx,cy];i++;
+    const [fondo,tinta]=t==='Metro'?['#1c2530','#fff']:COLOR_GRUPO[g],G=GLIFOS[t];
+    x.save();x.translate(cx,cy);
+    const gota=new Path2D();
+    gota.moveTo(64,124);
+    gota.bezierCurveTo(58,104,24,84,24,50);
+    gota.arc(64,50,40,Math.PI,0);
+    gota.bezierCurveTo(104,84,70,104,64,124);
+    gota.closePath();
+    x.save();x.shadowColor='rgba(15,22,32,.45)';x.shadowBlur=7;x.shadowOffsetY=2;x.fillStyle='#fff';x.fill(gota);x.restore();
+    x.lineWidth=7;x.strokeStyle='#fff';x.stroke(gota);
+    x.fillStyle=fondo;x.fill(gota);
+    x.fillStyle=tinta;x.strokeStyle=tinta;
+    if(G.txt){x.font=`800 ${Math.round(52*(G.k||1))}px system-ui,-apple-system,Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(G.txt,64,53)}
+    else{x.translate(64-28,50-28);x.scale(56/24,56/24);if(G.t){x.lineWidth=2;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D(G.t))}else x.fill(new Path2D(G.d),'evenodd')}
+    x.restore();
+  }));
+  return {canvas:c,pos};
+})();
+function imagenIcono(t){
+  const c=document.createElement('canvas');c.width=c.height=CELDA;
+  const [x,y]=ATLAS.pos[t];
+  c.getContext('2d').drawImage(ATLAS.canvas,x,y,CELDA,CELDA,0,0,CELDA,CELDA);
+  return c;
+}
+/* El tamaño sale de s (1 a 5): pasajeros en el Metro; en lo demás, tipo, superficie y si es conocido */
+const ladoIcono=s=>(10+3.2*s)*1.33;
+const ZF_ICONO=[[10,.8],[13,1],[16,1.35]];
+const interp=(z,t)=>{if(z<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(z<=t[i][0]){const [a,b]=[t[i-1],t[i]];return a[1]+(b[1]-a[1])*(z-a[0])/(b[0]-a[0])}return t[t.length-1][1]};
+const FACTOR_Z=[[9,1.25],[11,.85],[13,.32],[15,.1],[17,.03]];
+let pinRango=null;
+function alturaBase(col){
+  if(!pinRango||!col)return 0;
+  const v=pinRango.vm.f(col);
+  return v==null?0:2600*Math.max(0,Math.min(1,(v-pinRango.rg.lo)/pinRango.tope));
+}
+const ICONOS={
+  id:'pin-3d',type:'custom',renderingMode:'3d',on:false,op:1,lista:[],M:null,
+  onAdd(m,gl){
+    const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+    const p=this.p=gl.createProgram();
+    gl.attachShader(p,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec2 a;in vec3 iP;in float iS;in vec2 iU;
+uniform mat4 uM;uniform vec2 uVp;uniform float uF,uMz,uZf;out vec2 v;
+void main(){vec4 c=uM*vec4(iP.xy,(iP.z*uF+3.)*uMz,1.);c.xy+=a*iS*uZf/uVp*2.*c.w;gl_Position=c;v=iU+vec2(a.x+.5,1.-a.y)*${(CELDA/ATLAS_LADO).toFixed(4)};}`));
+    gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision mediump float;in vec2 v;uniform sampler2D t;uniform float uO;out vec4 o;
+void main(){vec4 c=texture(t,v);if(c.a<.35)discard;o=c*uO;}`));
+    gl.linkProgram(p);
+    this.u={};['uM','uVp','uF','uMz','uZf','uO','t'].forEach(n=>this.u[n]=gl.getUniformLocation(p,n));
+    this.vao=gl.createVertexArray();gl.bindVertexArray(this.vao);
+    const q=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,q);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,0,.5,0,-.5,1,.5,1]),gl.STATIC_DRAW);
+    const la=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(la);gl.vertexAttribPointer(la,2,gl.FLOAT,false,0,0);
+    this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
+    [['iP',3,0],['iS',1,12],['iU',2,16]].forEach(([n,k,o])=>{const l=gl.getAttribLocation(p,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,24,o);gl.vertexAttribDivisor(l,1)});
+    gl.bindVertexArray(null);
+    this.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ATLAS.canvas);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    const o=maplibregl.MercatorCoordinate.fromLngLat([-99.15,19.4],1);
+    this.ox=o.x;this.oy=o.y;this.mz=o.z;
+    this.gl=gl;this.sucio=true;
+  },
+  poner(lista){
+    this.lista=lista;this.sucio=true;
+    map.triggerRepaint();
+  },
+  render(gl,args){
+    const M=args.defaultProjectionData.mainMatrix;this.M=M;
+    if(!this.on||!this.lista.length||this.op<=0)return;
+    if(this.sucio){
+      const d=new Float32Array(this.lista.length*6);
+      this.lista.forEach((q,i)=>{
+        const c=maplibregl.MercatorCoordinate.fromLngLat([q.x,q.y]),[ux,uy]=ATLAS.pos[q.t]||ATLAS.pos[q.gr==='transporte'?'Metrobús':q.gr==='turismo'?'Atractivo':'Clínica'],j=i*6;
+        d[j]=c.x-this.ox;d[j+1]=c.y-this.oy;d[j+2]=q.h;d[j+3]=ladoIcono(q.s);d[j+4]=ux/ATLAS_LADO;d[j+5]=uy/ATLAS_LADO;
+      });
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);
+      this.sucio=false;
+    }
+    const T=new Float32Array(16);
+    for(let i=0;i<12;i++)T[i]=M[i];
+    for(let i=0;i<4;i++)T[12+i]=M[i]*this.ox+M[4+i]*this.oy+M[12+i];
+    const z=map.getZoom(),cv=map.getCanvas();
+    gl.useProgram(this.p);
+    gl.uniformMatrix4fv(this.u.uM,false,T);
+    gl.uniform2f(this.u.uVp,cv.clientWidth,cv.clientHeight);
+    gl.uniform1f(this.u.uF,interp(z,FACTOR_Z));gl.uniform1f(this.u.uMz,this.mz);gl.uniform1f(this.u.uZf,interp(z,ZF_ICONO));gl.uniform1f(this.u.uO,this.op);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.tex);gl.uniform1i(this.u.t,0);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(this.vao);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,this.lista.length);
+    gl.bindVertexArray(null);
+  }
+};
+/* Nombres de colonia en 3D: sobre su bloque y tapados por lo que quede delante */
+const ETIQUETAS={
+  id:'et-3d',type:'custom',renderingMode:'3d',on:false,pendiente:false,ultimo:0,lista:[],M:null,
+  cache:new Map(),x:0,y:0,fila:0,atlasSucio:false,datosSucios:false,
+  onAdd(m,gl){
+    const c=this.canvas=document.createElement('canvas');c.width=c.height=2048;this.ctx=c.getContext('2d',{willReadFrequently:true});this.sucios=[];
+    const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+    const p=this.p=gl.createProgram();
+    gl.attachShader(p,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec2 a;in vec3 iP;in vec2 iS;in vec4 iU;
+uniform mat4 uM;uniform vec2 uVp;uniform float uF,uMz;out vec2 v;
+void main(){vec4 c=uM*vec4(iP.xy,(iP.z*uF+4.)*uMz,1.);c.xy+=a*iS/uVp*2.*c.w;c.z-=.0004*c.w;gl_Position=c;v=iU.xy+vec2(a.x+.5,1.-a.y)*iU.zw;}`));
+    gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision mediump float;in vec2 v;uniform sampler2D t;out vec4 o;
+void main(){vec4 c=texture(t,v);if(c.a<.04)discard;o=c;}`));
+    gl.linkProgram(p);
+    this.u={};['uM','uVp','uF','uMz','t'].forEach(n=>this.u[n]=gl.getUniformLocation(p,n));
+    this.vao=gl.createVertexArray();gl.bindVertexArray(this.vao);
+    const q=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,q);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,0,.5,0,-.5,1,.5,1]),gl.STATIC_DRAW);
+    const la=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(la);gl.vertexAttribPointer(la,2,gl.FLOAT,false,0,0);
+    this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
+    [['iP',3,0],['iS',2,12],['iU',4,20]].forEach(([n,k,o])=>{const l=gl.getAttribLocation(p,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,36,o);gl.vertexAttribDivisor(l,1)});
+    gl.bindVertexArray(null);
+    this.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,2048,2048,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    const o=maplibregl.MercatorCoordinate.fromLngLat([-99.15,19.4],1);this.ox=o.x;this.oy=o.y;this.mz=o.z;
+  },
+  renglones(n,extra){
+    const pal=n.split(' '),r=[];let l='';
+    pal.forEach(w=>{if(l&&(l+' '+w).length>18){r.push(l);l=w}else l=l?l+' '+w:w});
+    if(l)r.push(l);
+    return extra?r.concat(extra):r;
+  },
+  /* Dibuja el texto en el atlas una sola vez */
+  dibujo(lineas,tam,fuerte,calle){
+    const clave=lineas.join('\n')+'|'+tam+'|'+(fuerte?1:0)+(calle?'c':'');
+    let e=this.cache.get(clave);if(e)return e;
+    const E=2,x=this.ctx,alto=tam*1.22,fuente=`${calle?'italic ':''}${fuerte?700:500} ${tam*E}px system-ui,-apple-system,"Segoe UI",Arial,sans-serif`;
+    x.font=fuente;
+    const ancho=Math.ceil(Math.max(...lineas.map(s=>x.measureText(s).width))/E)+8,H=Math.ceil(alto*lineas.length)+6;
+    const W2=ancho*E,H2=H*E;
+    if(this.x+W2>2048){this.x=0;this.y+=this.fila+2;this.fila=0}
+    if(this.y+H2>2048){x.clearRect(0,0,2048,2048);this.cache.clear();this.x=this.y=this.fila=0;this.sucios=[];this.atlasTodo=true}
+    x.save();x.translate(this.x,this.y);x.clearRect(0,0,W2,H2);
+    x.font=fuente;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=3.2*E;x.strokeStyle='rgba(255,255,255,.95)';x.fillStyle=calle?'#3f4b58':'#10161e';
+    lineas.forEach((s,i)=>{const yy=(3+alto*(i+.5))*E;x.strokeText(s,W2/2,yy);x.fillText(s,W2/2,yy)});
+    x.restore();
+    e={u:this.x/2048,v:this.y/2048,du:W2/2048,dv:H2/2048,w:ancho,h:H};
+    this.cache.set(clave,e);
+    this.sucios.push([this.x,this.y,W2,H2]);
+    this.x+=W2+2;this.fila=Math.max(this.fila,H2);
+    return e;
+  },
+  /* Elige qué nombres caben, sin encimarse y sin los que están tapados */
+  refrescar(){
+    this.pendiente=false;this.ultimo=performance.now();
+    if(this.on&&ICONOS.base&&!vuelo)ICONOS.poner(ralearPantalla(ICONOS.base));
+    const M=this.M;
+    if(!this.on||!M||!pinRango||!enVistaActual){if(this.lista.length){this.lista=[];this.datosSucios=true}return}
+    const z=map.getZoom(),fac=interp(z,FACTOR_Z),cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight,grupo=comp.length>=2;
+    const conPrecio=colorActual()==='renta',cand=[],vistos=new Set();
+    COLONIAS.features.forEach(f=>{
+      const p=f.properties;
+      if(vistos.has(p.k)||p.lx==null)return;
+      const marcada=p.k===seleccion||comp.includes(p.k);
+      if(!marcada){
+        if(grupo||!enVistaActual(p))return;
+        if(z<(p.pub===1?12.5:13.6))return;
+      }
+      vistos.add(p.k);
+      const c=maplibregl.MercatorCoordinate.fromLngLat([p.lx,p.ly]),h0=enVistaActual(p)?alturaBase(p):0,mz=(h0*fac+4)*this.mz;
+      const cw=M[3]*c.x+M[7]*c.y+M[11]*mz+M[15];if(cw<=0)return;
+      const sx=((M[0]*c.x+M[4]*c.y+M[8]*mz+M[12])/cw+1)/2*W,sy=(1-(M[1]*c.x+M[5]*c.y+M[9]*mz+M[13])/cw)/2*H;
+      if(sx<-40||sx>W+40||sy<-20||sy>H+20)return;
+      cand.push({p,cx:c.x,cy:c.y,sx,sy,cw,h0,marcada});
+    });
+    const prev=vuelo?(this.previos||new Set()):new Set();
+    cand.sort((a,b)=>(b.marcada-a.marcada)||(prev.has(b.p.k)-prev.has(a.p.k))||((b.p.pub===1)-(a.p.pub===1))||(a.cw-b.cw));
+    const ahora=new Set();
+    const tam=z<13?11.5:z<15?12.5:14,puestos=[],lista=[];
+    for(const q of cand){
+      if(lista.length>=90)break;
+      const lineas=this.renglones(q.p.colonia,conPrecio&&q.p.rtxt&&!grupo?q.p.rtxt:null);
+      const anchoAprox=Math.max(...lineas.map(s=>s.length))*tam*.58+8,altoAprox=lineas.length*tam*1.22+6;
+      const r=[q.sx-anchoAprox/2,q.sy-altoAprox,q.sx+anchoAprox/2,q.sy];
+      if(!q.marcada&&puestos.some(o=>r[0]<o[2]&&r[2]>o[0]&&r[1]<o[3]&&r[3]>o[1]))continue;
+      if(!q.marcada&&iconoTapado({x:q.p.lx,y:q.p.ly,h:q.h0,col:q.p},fac))continue;
+      puestos.push(r);
+      const e=this.dibujo(lineas,tam,q.p.pub===1||q.marcada);
+      lista.push({cx:q.cx,cy:q.cy,h:q.h0,e});ahora.add(q.p.k);
+    }
+    this.previos=ahora;
+    if(!grupo&&+$('ap-fondo').value>=30){
+      const tc=z<15?10.5:11.5;let puestas=0;
+      for(const c of NOMBRES_CALLE){
+        if(puestas>=26)break;
+        const q=coloniaEn(c.x,c.y),col=q?q.p:null,h0=col&&enVistaActual(col)?alturaBase(col):0;
+        const mc=maplibregl.MercatorCoordinate.fromLngLat([c.x,c.y]),mz=(h0*fac+4)*this.mz;
+        const cw=M[3]*mc.x+M[7]*mc.y+M[11]*mz+M[15];if(cw<=0)continue;
+        const sx=((M[0]*mc.x+M[4]*mc.y+M[8]*mz+M[12])/cw+1)/2*W,sy=(1-(M[1]*mc.x+M[5]*mc.y+M[9]*mz+M[13])/cw)/2*H;
+        if(sx<0||sx>W||sy<0||sy>H)continue;
+        const a=c.n.length*tc*.54+8,b=tc*1.22+6,r=[sx-a/2,sy-b,sx+a/2,sy];
+        if(puestos.some(o=>r[0]<o[2]&&r[2]>o[0]&&r[1]<o[3]&&r[3]>o[1]))continue;
+        if(iconoTapado({x:c.x,y:c.y,h:h0,col},fac))continue;
+        puestos.push(r);puestas++;
+        lista.push({cx:mc.x,cy:mc.y,h:h0,e:this.dibujo([c.n],tc,false,true)});
+      }
+    }
+    this.lista=lista;this.datosSucios=true;map.triggerRepaint();
+  },
+  render(gl,args){
+    const M=args.defaultProjectionData.mainMatrix;this.M=M;
+    if(!this.on||!this.lista.length)return;
+    if(this.atlasTodo||this.sucios.length){
+      gl.bindTexture(gl.TEXTURE_2D,this.tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+      if(this.atlasTodo)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,this.canvas);
+      this.sucios.forEach(([x,y,w,he])=>gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,gl.RGBA,gl.UNSIGNED_BYTE,this.ctx.getImageData(x,y,w,he)));
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+      this.atlasTodo=false;this.sucios=[];
+    }
+    if(this.datosSucios){
+      const d=new Float32Array(this.lista.length*9);
+      this.lista.forEach((q,i)=>{const j=i*9,e=q.e;d[j]=q.cx-this.ox;d[j+1]=q.cy-this.oy;d[j+2]=q.h;d[j+3]=e.w;d[j+4]=e.h;d[j+5]=e.u;d[j+6]=e.v;d[j+7]=e.du;d[j+8]=e.dv});
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);
+      this.datosSucios=false;
+    }
+    const T=new Float32Array(16);
+    for(let i=0;i<12;i++)T[i]=M[i];
+    for(let i=0;i<4;i++)T[12+i]=M[i]*this.ox+M[4+i]*this.oy+M[12+i];
+    const cv=map.getCanvas();
+    gl.useProgram(this.p);
+    gl.uniformMatrix4fv(this.u.uM,false,T);
+    gl.uniform2f(this.u.uVp,cv.clientWidth,cv.clientHeight);
+    gl.uniform1f(this.u.uF,interp(map.getZoom(),FACTOR_Z));gl.uniform1f(this.u.uMz,this.mz);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.tex);gl.uniform1i(this.u.t,0);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+    gl.bindVertexArray(this.vao);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,this.lista.length);
+    gl.bindVertexArray(null);
+  }
+};
+/* Qué ícono hay bajo el cursor en 3D, sin contar los que un bloque tapa */
+function iconoTapado(q,fac){
+  const c=map.getCenter(),mpp=78271.5*Math.cos(c.lat*Math.PI/180)/Math.pow(2,map.getZoom());
+  const d=map.transform.cameraToCenterDistance*mpp,pit=map.getPitch()*Math.PI/180,be=map.getBearing()*Math.PI/180;
+  const camX=c.lng-Math.sin(be)*Math.sin(pit)*d/KX,camY=c.lat-Math.cos(be)*Math.sin(pit)*d/KY,camA=Math.cos(pit)*d;
+  const h0=q.h*fac,tMax=Math.min(1,(2600*fac-h0)/Math.max(camA-h0,1));
+  for(let i=1;i<=18;i++){
+    const t=tMax*i/18,x=q.x+(camX-q.x)*t,y=q.y+(camY-q.y)*t,a=h0+(camA-h0)*t,o=coloniaEn(x,y);
+    if(o&&o.p!==q.col&&q.visible!==false&&alturaBase(enVistaActual&&enVistaActual(o.p)?o.p:null)*fac>a)return true;
+  }
+  return false;
+}
+let enVistaActual=null;
+function pickIcono(pt){
+  if(!ICONOS.on||!ICONOS.M||!ICONOS.lista.length)return null;
+  const M=ICONOS.M,z=map.getZoom(),fac=interp(z,FACTOR_Z),zf=interp(z,ZF_ICONO),cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight;
+  const cand=[];
+  ICONOS.lista.forEach(q=>{
+    const c=maplibregl.MercatorCoordinate.fromLngLat([q.x,q.y]),mz=(q.h*fac+3)*ICONOS.mz;
+    const cw=M[3]*c.x+M[7]*c.y+M[11]*mz+M[15];if(cw<=0)return;
+    const sx=((M[0]*c.x+M[4]*c.y+M[8]*mz+M[12])/cw+1)/2*W,sy=(1-(M[1]*c.x+M[5]*c.y+M[9]*mz+M[13])/cw)/2*H;
+    const L=ladoIcono(q.s)*zf,dx=pt.x-sx,dy=sy-pt.y;
+    if(Math.abs(dx)<=L*.4&&dy>=0&&dy<=L)cand.push({q,prof:cw});
+  });
+  cand.sort((a,b)=>a.prof-b.prof);
+  const en3d=altoActual()!=='plano',g=cand.find(x=>!en3d||!iconoTapado(x.q,fac));
+  return g?{layer:{id:'pin-3d'},properties:{n:g.q.n,t:g.q.t,s:g.q.s,...(g.q.r?{r:g.q.r}:{}),lon:g.q.x,lat:g.q.y},geometry:{coordinates:[g.q.x,g.q.y]}}:null;
+}
+const MAYORES_3D=['Metro','Metrobús','Tren Ligero','Tren Suburbano','Cablebús'];
+/* Densidad: los más importantes primero; los demás solo si queda espacio en pantalla */
+const SEP_ICONO=[[10,46],[13,38],[15,30],[17,24]];
+const prioridadIcono=q=>q.s+(q.t==='Metro'?3:MAYORES_3D.includes(q.t)?1.5:q.gr==='turismo'?.3:0);
+function ralear(lista,z,pitch,mpp){
+  const d=interp(z,SEP_ICONO)*(1+Math.min(pitch,70)/70*.55)*mpp,celda=d*1.2,malla=new Map(),quedan=[];
+  lista.sort((a,b)=>(b.pri-a.pri)||(a.x-b.x));
+  for(const q of lista){
+    const px=q.x*KX,py=q.y*KY,ix=Math.floor(px/celda),iy=Math.floor(py/celda),min=d*(.6+.12*q.s);
+    let libre=true;
+    for(let u=ix-1;u<=ix+1&&libre;u++)for(let v=iy-1;v<=iy+1;v++){
+      const m=malla.get(u+':'+v);
+      if(m&&m.some(o=>Math.hypot(o[0]-px,o[1]-py)<min)){libre=false;break}
+    }
+    if(!libre)continue;
+    const c=ix+':'+iy;if(!malla.has(c))malla.set(c,[]);malla.get(c).push([px,py]);
+    quedan.push(q);
+  }
+  return quedan;
+}
+/* En 3D la perspectiva junta lo lejano: también se ralea por distancia en pantalla */
+function ralearPantalla(base){
+  const M=ICONOS.M;if(!M||!base)return base||[];
+  const z=map.getZoom(),fac=interp(z,FACTOR_Z),cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight,malla=new Map(),quedan=[],C=34;
+  for(const q of base){
+    const c=maplibregl.MercatorCoordinate.fromLngLat([q.x,q.y]),mz=(q.h*fac+3)*ICONOS.mz;
+    const w=M[3]*c.x+M[7]*c.y+M[11]*mz+M[15];
+    if(w<=0){quedan.push(q);continue}
+    const sx=((M[0]*c.x+M[4]*c.y+M[8]*mz+M[12])/w+1)/2*W,sy=(1-(M[1]*c.x+M[5]*c.y+M[9]*mz+M[13])/w)/2*H;
+    if(sx<-60||sx>W+60||sy<-60||sy>H+60){quedan.push(q);continue}
+    const ix=Math.floor(sx/C),iy=Math.floor(sy/C),min=17+q.s*2.4;
+    let libre=true;
+    for(let u=ix-1;u<=ix+1&&libre;u++)for(let v=iy-1;v<=iy+1;v++){
+      const m=malla.get(u+':'+v);
+      if(m&&m.some(o=>Math.hypot(o[0]-sx,o[1]-sy)<min)){libre=false;break}
+    }
+    if(!libre)continue;
+    const k=ix+':'+iy;if(!malla.has(k))malla.set(k,[]);malla.get(k).push([sx,sy]);
+    quedan.push(q);
+  }
+  return quedan.sort((a,b)=>a.s-b.s);
+}
+let ultimoPitch=0;
+function pintarPins(){
+  if(!cargado)return;
+  const a=altoActual(),vis=a!=='plano';
+  ICONOS.on=true;
+  const activo=g=>document.querySelector(`[data-capa=${g}]`).checked;
+  const z=map.getZoom(),mpp=78271.5*Math.cos(19.4*Math.PI/180)/Math.pow(2,z);
+  const pasa=q=>{
+    if(q.gr==='transporte')return z>=(MAYORES_3D.includes(q.t)?10:13.5);
+    if(q.gr==='turismo')return z>=(q.s>=3?10.5:12.5);
+    return z>=(q.s>=3?11:13);
+  };
+  let enVista=()=>false;
+  if(vis){
+    const k=ALTO[a].k;
+    enVista=c=>{
+      if(!c||c[k]==null)return false;
+      if(filtroAlc&&c.alc!==filtroAlc)return false;
+      if(comp.length>=2)return comp.includes(c.k);
+      if(filtroPerfil)return PERFILES[filtroPerfil].includes(c.cve_col);
+      return true;
+    };
+    pintarLineas3D(activo('transporte'),enVista,mpp,z);
+    pintarParques3D(activo('parques'),enVista,a);
+    map.setLayoutProperty('calle-3d','visibility','visible');
+    enVistaActual=enVista;
+  }else{
+    map.setLayoutProperty('lin-3d','visibility','none');map.setLayoutProperty('par-3d','visibility','none');map.setLayoutProperty('calle-3d','visibility','none');ETIQUETAS.on=false;
+  }
+  const hayFoco=vis&&(filtroAlc||filtroPerfil||comp.length>=2);
+  const lista=[];
+  prepararPuntos3D().forEach(q=>{
+    if(!activo(q.gr)||!pasa(q))return;
+    const ev=vis&&enVista(q.col);
+    lista.push({...q,h:ev?alturaBase(q.col):0,pri:prioridadIcono(q)-(hayFoco&&!ev?10:0)});
+  });
+  ultimoPitch=map.getPitch();
+  const quedan=ralear(lista,z,ultimoPitch,mpp);
+  ICONOS.base=quedan;
+  ICONOS.poner(vis?ralearPantalla(quedan):[...quedan].sort((a,b)=>a.s-b.s));
+  if(vis){ETIQUETAS.on=true;ETIQUETAS.pendiente=true;callesPendientes=true}
+  map.triggerRepaint();
+}
+const VAL={
+  renta:{e:['get','renta'],f:p=>p.renta,t:v=>META.renta.f(v)},
+  seguridad:{e:['get','seg'],f:p=>p.seg,t:v=>`${Math.round(v)} de 100`},
+  edad:{e:['-',2026,['get','ant']],f:p=>p.ant==null?null:2026-p.ant,t:v=>`${Math.round(v)} años`},
+  altura:{e:['match',['get','alt'],0,1.5,1,4,2,8,3,15,0],f:p=>p.alt==null?null:[1.5,4,8,15][p.alt],t:v=>`${Math.round(v)} pisos`},
+  concurrencia:{e:['*',100,['^',['get','conh'],.3125]],f:p=>p.conh==null?null:100*Math.pow(p.conh,.3125),t:v=>`${Math.round(v)} de 100`}
+};
+function rangoAlto(a){
+  const f=VAL[a].f,todos=()=>COLONIAS.features.map(x=>f(x.properties)).filter(v=>v!=null).sort((x,y)=>x-y);
+  if(comp.length===1){
+    const ref=f(grupos.get(comp[0]).p);
+    if(ref!=null){
+      const d=todos().map(v=>Math.abs(v-ref)).sort((x,y)=>x-y),s=Math.max(d[Math.floor(d.length*.9)]||0,1e-6);
+      return {lo:Math.max(0,ref-s),hi:ref+s,txt:`en relación con ${grupos.get(comp[0]).p.colonia}`,grupo:true};
+    }
+  }
+  let v=null,txt='';
+  if(comp.length>=2){v=COLONIAS.features.map(x=>x.properties).filter(p=>comp.includes(p.k)).map(f);txt=`solo de tus ${comp.length} colonias`}
+  else if(filtroPerfil){v=PERFILES[filtroPerfil].map(c=>propsPorClave.get(c)).filter(p=>!filtroAlc||p.alc===filtroAlc).map(f);txt='solo de este perfil'}
+  else if($('ajuste-vista').checked){v=map.queryRenderedFeatures({layers:['con-3d','col-fill'].filter(id=>map.getLayoutProperty(id,'visibility')!=='none')}).map(q=>f(q.properties));txt='solo de lo que ves'}
+  if(v){
+    v=[...new Set(v.filter(x=>x!=null))].sort((x,y)=>x-y);
+    if(v.length>=2){
+      const rec=txt==='solo de lo que ves',lo=rec?v[Math.floor(v.length*.05)]:v[0],hi=rec?v[Math.ceil(v.length*.95)-1]:v[v.length-1];
+      if(hi>lo)return {lo,hi,txt,grupo:true};
+    }
+  }
+  const d=todos();
+  return {lo:d[Math.floor(d.length*.02)],hi:d[Math.floor(d.length*.98)],txt:'de toda la ciudad',grupo:false};
+}
+const PLANOS_PT=['par-fill','par-line','tur-calor','lin-mb','lin-metro','et-trans','et-metro'];
+function ocultarPlanos(si){
+  if(si)PLANOS_PT.forEach(id=>map.setLayoutProperty(id,'visibility','none'));
+}
+function aplicarAlto(ok){
+  if(ok!==undefined)filtroVol=ok;
+  const a=altoActual(),m=ALTO[a];
+  map.setLayoutProperty('con-3d','visibility',m?'visible':'none');
+  $('nota-3d').hidden=!m;
+  ['col-et','col-et-renta','perfil-et','cmp-et','highway-name-path','highway-name-minor','highway-name-major','highway-shield-non-us'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',m?'none':'visible')});
+  ['col-est','col-renta','col-renta-borde','col-seg','col-ant','col-alt','col-con','perfil-fill','perfil-line','col-line'].forEach(id=>{
+    if(!m)return;map.setLayoutProperty(id,'visibility','none');
+  });
+  if(m&&$('ap-bordes').checked)map.setLayoutProperty('col-line','visibility','visible');
+  if(!m){ETIQUETAS.on=false;firmaParques='';map.setLayoutProperty('par-3d','visibility','none');map.setLayoutProperty('lin-3d','visibility','none');aplicarAmenidades();aplicarRenta(true);map.setLayoutProperty('perfil-fill','visibility','visible');map.setLayoutProperty('perfil-line','visibility','visible');map.setLayoutProperty('col-line','visibility','visible');return}
+  const rg=rangoAlto(a),vm=VAL[a],tope=Math.max(rg.hi-rg.lo,1e-6);
+  const tn=['max',0,['min',1,['/',['-',vm.e,rg.lo],tope]]];
+  const base=['*',2600,tn];
+  $('nota-3d').textContent=`Más alto, ${m.txt}. Escala ${rg.txt}: ${vm.t(rg.lo)} casi sin altura y ${vm.t(rg.hi)} o más al máximo. No es proporcional desde cero. Gira con clic derecho.`;
+  map.setPaintProperty('con-3d','fill-extrusion-height',['interpolate',['linear'],['zoom'],9,['*',1.25,base],11,['*',.85,base],13,['*',.32,base],15,['*',.1,base],17,['*',.03,base]]);
+  map.setFilter('con-3d',filtroVol?['all',['has',m.k],filtroVol]:['has',m.k]);
+  pinRango={rg,vm,tope};
+  pintarPins();
+  ocultarPlanos(true);
+}
+function aplicarFiltros(){
+  if(!cargado)return;
+  colorVolumen();
+  const s=seleccion?['==',['get','k'],seleccion]:NADA;
+  map.setFilter('sel-halo',s);map.setFilter('sel-line',s);
+  const enComp=comp.length?['in',['get','k'],['literal',comp]]:NADA;
+  const grupo=comp.length>=2;
+  const enPerfil=grupo?enComp:filtroPerfil?['in',['get','cve_col'],['literal',PERFILES[filtroPerfil]]]:null;
+  const dentro=[...(filtroAlc?[['==',['get','alc'],filtroAlc]]:[]),...(enPerfil?[enPerfil]:[])];
+  const ok=dentro.length===0?null:dentro.length===1?dentro[0]:['all',...dentro];
+  map.setFilter('col-fuera',ok?['!',ok]:NADA);
+  const resalta=filtroPerfil||grupo;
+  map.setPaintProperty('col-fuera','fill-color',resalta?'#dcdfe3':'#fff');
+  map.setPaintProperty('col-fuera','fill-opacity',resalta?.92:.68);
+  const ref=(comp.length===1||(!comp.length&&!filtroPerfil&&$('ajuste-vista').checked))&&colorActual()!=='nada';
+  map.setFilter('perfil-fill',ref?(ok?['all',ok,['has',META[colorActual()].k]]:['has',META[colorActual()].k]):resalta?ok:NADA);
+  map.setFilter('perfil-line',resalta?ok:NADA);
+  map.setFilter('perfil-et',resalta&&!grupo?ok:NADA);
+  ['cmp-halo','cmp-line','cmp-et'].forEach(id=>map.setFilter(id,enComp));
+  aplicarAlto(ok);
+  const base=['!=',['get','pub'],1];
+  map.setFilter('col-et',grupo?NADA:ok?['all',base,ok]:base);
+  map.setFilter('col-et-renta',grupo?NADA:ok?['all',['==',['get','pub'],1],ok]:['==',['get','pub'],1]);
+}
+function seleccionar(k,mover=true){
+  seleccion=k;
+  const g=grupos.get(k),p=g.p;
+  $('f-nombre').textContent=p.colonia;
+  $('f-alc').textContent=p.alc;
+  $('f-tipo').textContent=p.clasif;
+  const alc=RENTA.alcaldias[p.alc];
+  const est=g.claves.map(c=>ESTIM[c]).find(Boolean);
+  pintarFicha(g,p);
+  pintarBotonComp();
+  if(est){
+    const pag=alc?.pagada;
+    $('f-renta').innerHTML=`<b>${dinero(est.lo)} a ${dinero(est.hi)}</b> al mes, estimado`;
+    $('f-renta-nota').textContent=`Renta típica estimada de un anuncio de departamento, sin cotizar una vivienda concreta. Compárala con anuncios reales: suele quedar baja en colonias muy caras y algo alta en las accesibles. ${est.n>=5?'Más datos':'Menos datos'}: ${est.n} anuncio${est.n===1?'':'s'} de Airbnb en la colonia.${alc?` Promedio ${alc.of?'oficial':'estimado'} de departamentos en ${p.alc}: ${dinero(alc.precio)}${alc.of?' (Secretaría de Vivienda, 2025)':''}.`:''}${pag?` Quienes ya rentan ahí pagan una mediana de ${dinero(pag.med)} (ENIGH 2024, ${pag.n} casos${pag.n<10?', muestra muy chica':''}).`:''}`;
+  }else{
+    $('f-renta').textContent='Sin estimación';
+    $('f-renta-nota').textContent='El catastro registra muy pocos predios residenciales aquí.';
+  }
+  $('ficha').hidden=false;
+  $('buscar').value=mover?p.colonia:'';
+  aplicarFiltros();
+  if(mover)encuadrar(g.lim,15);
+}
+function limpiarSeleccion(){seleccion=null;$('ficha').hidden=true;$('buscar').value='';aplicarFiltros()}
+$('cerrar').onclick=limpiarSeleccion;
+$('f-comparar').onclick=()=>{if(seleccion)alternarComp(seleccion)};
+$('comp-limpiar').onclick=()=>{comp=[];cambioComp()};
+
+/* Barras de posición frente a la ciudad */
+const DIST={};
+function distribucion(nombre,fn){
+  if(!DIST[nombre])DIST[nombre]=COLONIAS.features.map(f=>fn(f.properties)).filter(v=>v!=null&&isFinite(v)).sort((a,b)=>a-b);
+  return DIST[nombre];
+}
+function posicion(nombre,fn,v){
+  const d=distribucion(nombre,fn);let lo=0,hi=d.length;
+  while(lo<hi){const m=(lo+hi)>>1;d[m]<v?lo=m+1:hi=m}
+  return Math.round(lo/Math.max(d.length-1,1)*100);
+}
+function barra(t,valor,x,frase){
+  if(x==null)return `<div class="bf"><div class="bf-top"><span>${esc(t)}</span><b>Sin dato</b></div></div>`;
+  const n=Math.max(0,Math.min(x,99));
+  const txt=`${frase} ${n}% de las colonias`;
+  return `<div class="bf"><div class="bf-top"><span>${esc(t)}</span><b>${esc(valor)}</b></div><div class="bf-pista" role="img" aria-label="${esc(t)}: ${esc(txt)}"><i style="width:${Math.max(n,1)}%"></i></div><small>${esc(txt)}</small></div>`;
+}
+function pintarBarras(g,p){
+  const uno=o=>g.claves.map(x=>o[x]).filter(Boolean).sort((a,b)=>(b.n||0)-(a.n||0))[0]||{};
+  const s=uno(SEG),co=uno(CON),an=uno(ANT),al=uno(ALT),i=uno(INFO);
+  const alto=x=>x&&x.p?x.p[2]+x.p[3]:null;
+  $('bar-renta').innerHTML=barra('Renta estimada',p.rtxt||'Sin estimación',p.renta!=null?posicion('renta',q=>q.renta,p.renta):null,'Más cara que');
+  $('bar-delitos').innerHTML=[
+    barra('Índice general',s.p!=null?`${s.p} de 100`:'',s.p,'Más alto que'),
+    barra('Robo a casa',s.c!=null?`${fmt(Math.round(s.c))} al año`:'',s.pc,'Más que'),
+    barra('Robo a transeúnte',s.t!=null?`${fmt(Math.round(s.t))} al año`:'',s.pt,'Más que'),
+    barra('Robo a auto',s.v!=null?`${fmt(Math.round((s.v||0)+(s.au||0)))} al año`:'',s.pa,'Más que'),
+    barra('Violencia grave',s.h!=null?`${s.h>=10?fmt(Math.round(s.h)):fmt(s.h)} al año`:'',s.pg,'Más que')
+  ].join('');
+  $('bar-zona').innerHTML=[
+    barra('Actividad',co.p!=null?`${co.p} de 100`:'',co.p,'Más activa que'),
+    barra('Antigüedad',an.m?(an.m<=1966?'1966 o antes':`Año típico ${an.m}`):'',an.m?100-posicion('ant',q=>q.ant,an.m):null,'Más vieja que'),
+    barra('Edificios de 6 pisos o más',alto(al)!=null?`${alto(al)}%`:'',alto(al)!=null?posicion('alto6',q=>alto(ALT[q.cve_col]),alto(al)):null,'Más que'),
+    barra('Viviendas por hectárea',i.dv?fmt(i.dv):'',i.dv?posicion('dv',q=>INFO[q.cve_col]?.dv,i.dv):null,'Más densa que'),
+    barra('Ingreso de hogares (2014)',i.i?`${dinero(i.i)} al trimestre`:'',i.i?posicion('ing',q=>INFO[q.cve_col]?.i,i.i):null,'Más que')
+  ].join('');
+  const cerca=(k,nom)=>{const v=i[k]?i[k][1]:null;return barra(nom,v!=null?`${i[k][0]}, ${v} km`:'',v!=null?100-posicion(k,q=>INFO[q.cve_col]?.[k]?.[1],v):null,'Más cerca que')};
+  $('bar-transporte').innerHTML=cerca('m','Metro más cercano')+cerca('b','Metrobús más cercano');
+}
+
+/* Foto, información y cercanías */
+const textoO=(id,t)=>{$(id).textContent=t||'Sin dato'};
+function pintarFicha(g,p){
+  const c=g.claves[0],inf=INFO[c]||{},fo=g.claves.map(x=>FOTOS[x]).find(Boolean);
+  const nav=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.ly},${p.lx}`;
+  $('f-foto').innerHTML=fo?`<img src="${esc(fo.u)}" alt="${esc(fo.t)}" loading="lazy"><p>${fo.dentro?'':`A unos ${fmt(fo.m)} m de la colonia. `}<a href="${esc(fo.p)}" target="_blank" rel="noopener noreferrer">${esc(fo.t)}</a>${fo.a?` · ${esc(fo.a)}`:''} · ${licFoto(fo.l)}</p>`:`<p class="vacia">No encontré una foto libre de esta colonia.</p>`;
+  const img=$('f-foto').querySelector('img');
+  if(img)img.onerror=()=>{img.remove()};
+  const se=g.claves.map(x=>SEG[x]).find(Boolean);
+  if(se){
+    const u=(n,t)=>`${n>=10?fmt(Math.round(n)):fmt(n)} ${t}`;
+    $('f-seg').innerHTML=`<b>Índice más alto que ${Math.min(se.p,99)}% de las colonias</b>`;
+    const tope=n=>Math.min(n,99);
+    $('f-seg-nota').textContent=`Alto impacto: más que ${tope(Math.max(se.pv,se.ph))}%. Robo a casa: más que ${tope(se.pc)}%. A transeúnte: más que ${tope(se.pt)}%. A auto: más que ${tope(se.pa)}%. Violencia grave: más que ${tope(se.pg)}%. Al año (2023–jul 2024): ${u(se.c,'robos a casa')}, ${u(se.t,'a transeúnte')}, ${u(se.v,'de vehículo')}, ${u(se.au,'de autopartes u objetos del auto')}, ${u(se.h,'homicidios o lesiones con arma de fuego')}. Solo lo denunciado: no prueba que una zona sea segura.`;
+  }else{
+    $('f-seg').textContent='Sin calcular';
+    $('f-seg-nota').textContent='Tiene muy pocas viviendas para calcular una tasa confiable.';
+  }
+  const al=g.claves.map(x=>ALT[x]).filter(Boolean).sort((a,b)=>b.n-a.n)[0];
+  $('f-alt').innerHTML=al?`<b>Más común: ${BANDAS_ALT[al.b][2].replace(' pisos','')} pisos</b>`:'Sin dato';
+  $('f-alt-nota').textContent=al?`1–2 pisos ${al.p[0]}%, 3–5 ${al.p[1]}%, 6–10 ${al.p[2]}%, 11 o más ${al.p[3]}%. Cada unidad cuenta, así que las torres pesan más.`:'';
+  const co=g.claves.map(x=>CON[x]).find(Boolean);
+  $('f-con').innerHTML=co?`<b>Más activa que ${co.p}% de las colonias</b>`:'Sin dato';
+  $('f-con-nota').textContent=co?`Aproximación: ${co.m?`unos ${fmt(co.m)} pasajeros de Metro al día a 1 km`:'sin Metro a 1 km'}, ${fmt(co.a)} comercios y servicios por ha, ${fmt(co.v)} viviendas por ha. No mide la gente en la calle por hora.`:'';
+  pintarBarras(g,p);
+  const nl=g.claves.map(x=>NOTAS[x]).find(Boolean);
+  $('f-nota-local').hidden=!nl;$('f-nota-local').textContent=nl?`Tu nota: ${nl}`:'';
+  textoO('f-ha',inf.ha!=null?`${fmt(inf.ha)} ha`:'');
+  textoO('f-viv',inf.v?`Unas ${fmt(inf.v)} (${fmt(inf.dv)} por ha, 2020)`:'');
+  const an=g.claves.map(x=>ANT[x]).filter(Boolean).sort((a,b)=>b.n-a.n)[0];
+  $('f-anio').innerHTML=an?`<b>Año típico: ${an.m<=1966?'1966 o antes':an.m}</b>`:'Sin dato';
+  $('f-anio-nota').textContent=an?`La mitad se registró entre ${an.q1} y ${an.q3}. ${an.a85}% antes de 1985 y ${an.d10}% desde 2010. Es el año del catastro: lo anterior a 1966 casi no se distingue y puede ser más viejo.`:'';
+  textoO('f-metro',inf.m?`${inf.m[0]}, a ${inf.m[1]} km`:'');
+  textoO('f-mb',inf.b?`${inf.b[0]}, a ${inf.b[1]} km`:'');
+  textoO('f-sis',inf.s);
+  const fs=$('f-sis');fs.hidden=!inf.s;fs.previousElementSibling.hidden=!inf.s;
+  textoO('f-ing',inf.i?`${dinero(inf.i)} al trimestre (2014)`:'');
+  const cuenta=(lista,f)=>lista.reduce((n,a)=>n+(f(a)&&Math.hypot((a[0]-p.lx)*104.5,(a[1]-p.ly)*110.7)<=1?1:0),0);
+  const T=AMEN.puntos,tipo=(...t)=>a=>t.includes(a[3]);
+  const parques=PARQUE_C.reduce((n,a)=>n+(Math.hypot((a[0]-p.lx)*104.5,(a[1]-p.ly)*110.7)<=1?1:0),0);
+  const partes=[[cuenta(T.transporte,tipo('Metro','Metrobús','Tren Ligero','Tren Suburbano','Cablebús','Trolebús')),'estación de transporte','estaciones de transporte'],[parques,'parque','parques'],[cuenta(T.servicios,tipo('Supermercado','Mercado','Centro comercial')),'súper o mercado','súper y mercados'],[cuenta(T.servicios,tipo('Hospital','Clínica')),'hospital o clínica','hospitales y clínicas'],[cuenta(T.servicios,tipo('Escuela','Universidad')),'escuela','escuelas'],[cuenta(T.turismo,()=>true),'sitio turístico o cultural','sitios turísticos y culturales']];
+  $('f-cerca').innerHTML=`<b>A 1 km del centro de la colonia:</b> ${partes.map(([n,s,pl])=>`${fmt(n)} ${n===1?s:pl}`).join(', ')}.`;
+  $('f-enlaces').innerHTML=`<a href="${nav}" target="_blank" rel="noopener noreferrer">Ver en Street View</a>`;
+}
+const PARQUE_C=AMEN.parques.features.map(f=>{const r=f.geometry.type==='Polygon'?f.geometry.coordinates[0]:f.geometry.coordinates[0][0];return [r.reduce((s,q)=>s+q[0],0)/r.length,r.reduce((s,q)=>s+q[1],0)/r.length]});
+
+/* Filtro por alcaldía */
+const sel=$('alcaldia');
+[...limAlc.keys()].sort(ORDEN).forEach(a=>sel.add(new Option(a,a)));
+function resumen(){
+  const n=filtroAlc?[...grupos.values()].filter(g=>g.p.alc===filtroAlc).length:grupos.size;
+  $('resumen').textContent=filtroAlc?`${fmt(n)} colonias en ${filtroAlc}`:`${fmt(n)} colonias en 16 alcaldías`;
+}
+sel.onchange=()=>{
+  filtroAlc=sel.value;
+  if(seleccion&&filtroAlc&&grupos.get(seleccion).p.alc!==filtroAlc)limpiarSeleccion();
+  aplicarFiltros();resumen();pintarPerfil();
+  encuadrar(filtroAlc?limAlc.get(filtroAlc):CIUDAD);
+};
+
+/* Comparación */
+const MAX_COMP=4;
+function pintarBotonComp(){
+  const b=$('f-comparar'),en=seleccion&&comp.includes(seleccion);
+  b.textContent=en?'Quitar':comp.length>=MAX_COMP?`Máximo ${MAX_COMP}`:comp.length?'Agregar':'Comparar';
+  b.classList.toggle('activo',!!en);b.disabled=!en&&comp.length>=MAX_COMP;
+}
+function alternarComp(k){
+  if(comp.includes(k))comp=comp.filter(x=>x!==k);
+  else if(comp.length<MAX_COMP)comp=[...comp,k];
+  cambioComp();
+}
+function cambioComp(){
+  pintarBotonComp();pintarComp();aplicarFiltros();
+  if(innerWidth<=640&&comp.length)plegarPanel(true);
+  if(comp.length>=2){
+    const b=NUEVO();comp.forEach(k=>{const l=grupos.get(k).lim;extender(b,{coordinates:[[l[0],l[1]],[l[2],l[3]]]})});
+    encuadrar(b,14);
+  }
+}
+const COMP_COL=['#1c5cab','#c9511f','#0a8a5f','#7b3fb5'],COMP_L='ABCD';
+function datosComp(k){
+  const g=grupos.get(k),p=g.p,c=g.claves[0];
+  const uno=o=>g.claves.map(x=>o[x]).find(Boolean)||{};
+  const s=uno(SEG),co=uno(CON),an=uno(ANT),al=uno(ALT),i=uno(INFO),es=ESTIM[c];
+  const P=(n,f,v)=>v==null?null:Math.min(posicion(n,f,v),100);
+  const alto=x=>x&&x.p?x.p[2]+x.p[3]:null;
+  const rv=p.renta;
+  return {
+    renta:{t:rv==null?'Sin dato':p.rtxt,x:P('renta',q=>q.renta,rv),lo:es&&rv!=null?P('renta',q=>q.renta,es.lo):null,hi:es&&rv!=null?P('renta',q=>q.renta,es.hi):null,v:rv,d:v=>dinero(Math.round(Math.abs(v)/500)*500)},
+    delitos:{t:s.p!=null?`${s.p} de 100`:'Sin dato',x:s.p},
+    casa:{t:s.c!=null?`${fmt(Math.round(s.c))} al año`:'Sin dato',x:s.pc},
+    tran:{t:s.t!=null?`${fmt(Math.round(s.t))} al año`:'Sin dato',x:s.pt},
+    auto:{t:s.v!=null?`${fmt(Math.round((s.v||0)+(s.au||0)))} al año`:'Sin dato',x:s.pa},
+    grave:{t:s.h!=null?`${s.h>=10?fmt(Math.round(s.h)):fmt(s.h)} al año`:'Sin dato',x:s.pg},
+    activ:{t:co.p!=null?`${co.p} de 100`:'Sin dato',x:co.p},
+    altura:{t:alto(al)!=null?`${alto(al)}% de 6+ pisos`:'Sin dato',x:P('alto6',q=>alto(ALT[q.cve_col]),alto(al))},
+    anio:{t:an.m?(an.m<=1966?'1966 o antes':String(an.m)):'Sin dato',x:an.m?P('ant',q=>q.ant,an.m):null},
+    metro:{t:i.m?`${i.m[1]} km`:'Sin dato',x:i.m?P('metro',q=>INFO[q.cve_col]?.m?.[1],i.m[1]):null},
+    viv:{t:i.dv?`${fmt(i.dv)} por ha`:'Sin dato',x:i.dv?P('dv',q=>INFO[q.cve_col]?.dv,i.dv):null}
+  };
+}
+const FILAS=[['renta','Renta'],['delitos','Delitos'],['activ','Actividad'],['altura','Edificios altos'],['anio','Año típico'],['metro','Distancia al Metro']];
+const FILAS_MAS=[['casa','Robo a casa'],['tran','Robo a transeúnte'],['auto','Robo a auto'],['grave','Violencia grave'],['viv','Densidad de viviendas']];
+function filaComp(id,t,D){
+  const orden=D.map((d,j)=>({j,x:d[id].x})).filter(o=>o.x!=null).sort((a,b)=>a.x-b.x);
+  let ult=-99,lado=-1;
+  const dy={};
+  orden.forEach(o=>{if(o.x-ult<8){lado=-lado;dy[o.j]=lado*6}else{dy[o.j]=0;lado=-1}ult=o.x});
+  const rangos=D.map((d,j)=>d[id].lo!=null&&d[id].hi!=null?`<i class="cg-rango" style="left:${d[id].lo}%;width:${Math.max(d[id].hi-d[id].lo,1)}%;background:${COMP_COL[j]};top:calc(50% + ${dy[j]||0}px)"></i>`:'').join('');
+  const puntos=orden.map(o=>`<b class="cg-p" style="left:${o.x}%;background:${COMP_COL[o.j]};top:calc(50% + ${dy[o.j]}px)">${COMP_L[o.j]}</b>`).join('');
+  const dif=(d,j)=>{
+    if(j===0||!d[id].d||d[id].v==null||D[0][id].v==null)return '';
+    const v=d[id].v-D[0][id].v;return v?` <small>${v>0?'+':'−'}${d[id].d(v)}</small>`:'';
+  };
+  const textos=D.map((d,j)=>`<span><em style="color:${COMP_COL[j]}">${COMP_L[j]}</em> ${esc(d[id].t)}${dif(d,j)}</span>`).join('');
+  const aria=`${t}: `+D.map((d,j)=>`${grupos.get(comp[j]).p.colonia} ${d[id].t}`).join(', ');
+  return `<div class="cg-fila"><div class="cg-et">${esc(t)}</div><div class="cg-pista" role="img" aria-label="${esc(aria)}"><i class="cg-med"></i>${rangos}${puntos}</div><div class="cg-val">${textos}</div></div>`;
+}
+function pintarComp(){
+  $('comp').hidden=!comp.length;
+  if(!comp.length)return;
+  $('comp-titulo').textContent=comp.length===1?'Comparar':`Comparar (${comp.length})`;
+  const D=comp.map(datosComp),todas=[...FILAS,...FILAS_MAS];
+  $('comp-tabla').innerHTML=`<div class="cg-chips">${comp.map((k,j)=>`<span class="cg-chip"><b style="background:${COMP_COL[j]}">${COMP_L[j]}</b>${esc(grupos.get(k).p.colonia)}<button class="quita" type="button" data-q="${esc(k)}" aria-label="Quitar ${esc(grupos.get(k).p.colonia)}">×</button></span>`).join('')}</div>
+  <div class="cg-esc"><span>Menos</span><span>Mediana</span><span>Más</span></div>
+  ${FILAS.map(([id,t])=>filaComp(id,t,D)).join('')}
+  <details class="cg-mas"><summary>Más indicadores</summary>${FILAS_MAS.map(([id,t])=>filaComp(id,t,D)).join('')}</details>
+  <details class="cg-mas"><summary>Ver como tabla</summary><div class="cg-tabla"><table><thead><tr><th></th>${comp.map((k,j)=>`<th>${COMP_L[j]}. ${esc(grupos.get(k).p.colonia)}</th>`).join('')}</tr></thead><tbody>${todas.map(([id,t])=>`<tr><td>${t}</td>${D.map(d=>`<td>${esc(d[id].t)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  $('comp-ayuda').textContent=comp.length===1?'Agrega hasta 3 más con Agregar o Shift y clic.':`Lugar de cada colonia entre las de la ciudad; no significa mejor ni peor. En renta, la barra es el rango estimado y la diferencia es respecto a ${grupos.get(comp[0]).p.colonia}.`;
+}
+$('comp-tabla').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){comp=comp.filter(x=>x!==b.dataset.q);cambioComp()}});
+
+/* Perfiles de zona */
+const DEF_PERFIL={
+  equilibradas:['Equilibradas','Entre el 40% con renta estimada más baja, zona activa, Metro a 1.2 km, denuncias de violencia grave moderadas o bajas y robos sin llegar a lo más alto.'],
+  centricas:['Activas y caras, con menos denuncias graves','Entre el 15% con renta estimada más alta, zona activa y denuncias de violencia grave moderadas o bajas. Los robos, sobre todo a auto, pueden ser altos.'],
+  cultura:['Cultura a precio medio','8 o más sitios culturales a 1 km, fuera del 25% con renta estimada más alta, denuncias de violencia grave moderadas o bajas y robos sin llegar a lo más alto.'],
+  verdes:['Tranquilas y verdes','Actividad baja o media, 15 ha o más de parques a 1 km, fuera del 25% con renta estimada más alta, pocas denuncias de violencia grave y robos moderados. Suelen tener menos transporte.'],
+  transformacion:['En transformación','22% o más de construcción desde 2010 y Metro a 1.2 km. Puede haber obras y presión en precios.'],
+  caras_denuncias:['Revisar: caras con muchas denuncias','Entre el 15% con renta estimada más alta e índice de delitos en el 30% más alto. Las zonas muy visitadas salen infladas.'],
+  baratas_denuncias:['Revisar: baratas con muchas denuncias','Entre el 20% con renta estimada más baja e índice de delitos en el 15% más alto.'],
+};
+const selP=$('perfil');
+Object.entries(DEF_PERFIL).forEach(([k,v])=>selP.add(new Option(`${v[0]} (${PERFILES[k].length})`,k)));
+const propsPorClave=new Map(COLONIAS.features.map(f=>[f.properties.cve_col,f.properties]));
+function pintarPerfil(){
+  const box=$('perfil-res');box.hidden=!filtroPerfil;
+  if(!filtroPerfil){$('perfil-lista').innerHTML='';return}
+  const filas=PERFILES[filtroPerfil].map(c=>propsPorClave.get(c)).filter(p=>!filtroAlc||p.alc===filtroAlc).sort((a,b)=>a.renta-b.renta);
+  $('perfil-cuenta').textContent=String(filas.length);
+  $('perfil-txt').innerHTML=`<b>${fmt(filas.length)} colonias, con borde negro.</b> ${esc(DEF_PERFIL[filtroPerfil][1])} Es solo un punto de partida: los datos no ven todo y pueden contradecir lo que se sabe de la zona. Pregunta a quien vive ahí.`;
+  $('perfil-lista').innerHTML=filas.length?filas.map(p=>`<li><button type="button" data-k="${esc(p.k)}">${esc(p.colonia)}<span>${esc(p.rtxt||'')}</span></button></li>`).join(''):'<li><button type="button" disabled>Sin colonias en esta alcaldía</button></li>';
+  return filas;
+}
+$('perfil-lista').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)seleccionar(b.dataset.k)});
+selP.onchange=()=>{
+  filtroPerfil=selP.value;
+  const filas=pintarPerfil();
+  aplicarFiltros();
+  if(filas&&filas.length){
+    const b=NUEVO();filas.forEach(p=>{const l=grupos.get(p.k).lim;extender(b,{coordinates:[[l[0],l[1]],[l[2],l[3]]]})});
+    encuadrar(b,14);
+  }else if(!filtroPerfil)encuadrar(filtroAlc?limAlc.get(filtroAlc):CIUDAD);
+};
+
+/* Buscador */
+const input=$('buscar'),lista=$('resultados');
+let vis=[],activo=-1;
+function buscar(){
+  const q=norm(input.value);
+  if(!q){cerrarLista();return}
+  const pal=q.split(/\s+/);
+  vis=[...grupos.entries()]
+    .filter(([,g])=>pal.every(w=>g.busca.includes(w))&&(!filtroAlc||g.p.alc===filtroAlc))
+    .sort(([,a],[,b])=>(b.busca.startsWith(q)-a.busca.startsWith(q))||ORDEN(a.p.colonia,b.p.colonia))
+    .slice(0,40);
+  activo=vis.length?0:-1;
+  lista.innerHTML=vis.length
+    ?vis.map(([,g],i)=>`<li role="option" id="r${i}" data-i="${i}" aria-selected="${i===0}"><b>${esc(g.p.colonia)}</b><span>${esc(g.p.alc)}</span></li>`).join('')
+    :`<li class="vacio">Sin resultados${filtroAlc?' en '+esc(filtroAlc):''}</li>`;
+  lista.hidden=false;input.setAttribute('aria-expanded','true');
+  input.setAttribute('aria-activedescendant',vis.length?'r0':'');
+}
+function cerrarLista(){lista.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');vis=[];activo=-1}
+function marcar(i){
+  lista.querySelector(`[data-i="${activo}"]`)?.setAttribute('aria-selected','false');
+  activo=i;
+  const el=lista.querySelector(`[data-i="${i}"]`);
+  el.setAttribute('aria-selected','true');el.scrollIntoView({block:'nearest'});
+  input.setAttribute('aria-activedescendant',el.id);
+}
+function elegir(i){
+  const [k,g]=vis[i];
+  input.value=g.p.colonia;cerrarLista();seleccionar(k);
+}
+input.addEventListener('input',buscar);
+input.addEventListener('focus',()=>{if(input.value)buscar()});
+input.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){cerrarLista();return}
+  if(!vis.length)return;
+  if(e.key==='ArrowDown'){e.preventDefault();marcar((activo+1)%vis.length)}
+  else if(e.key==='ArrowUp'){e.preventDefault();marcar((activo-1+vis.length)%vis.length)}
+  else if(e.key==='Enter'){e.preventDefault();elegir(activo)}
+});
+lista.addEventListener('mousedown',e=>{
+  const li=e.target.closest('[data-i]');
+  if(li){e.preventDefault();elegir(+li.dataset.i)}
+});
+input.addEventListener('blur',cerrarLista);
+
+/* Panel de renta */
+const estimadas=Object.keys(ESTIM).length;
+const NOTA_RENTA=`Renta típica estimada de un anuncio de departamento, sin cotizar una vivienda concreta. Compárala con anuncios reales: suele quedar baja en colonias muy caras y algo alta en las accesibles. Miles de pesos al mes; ${fmt(estimadas)} colonias.`;
+$('renta-nota').textContent=NOTA_RENTA;
+$('escala').innerHTML=BANDAS.map(b=>`<li><i style="background:${b[1]}"></i><span>${b[2]}</span></li>`).join('');
+$('tabla-renta').innerHTML=`<table><thead><tr><th scope="col">Alcaldía</th><th scope="col" class="num">Mediana</th><th scope="col" class="num">Casos</th></tr></thead><tbody>`
+  +[...limAlc.keys()].map(a=>[a,RENTA.alcaldias[a]?.pagada]).sort((x,y)=>(y[1]?.med??-1)-(x[1]?.med??-1)).map(([a,q])=>`<tr><td>${esc(a)}</td><td class="num">${q?dinero(q.med):'Sin dato'}</td><td class="num">${q?q.n:0}</td></tr>`).join('')
+  +`</tbody></table>`;
+const colorActual=()=>document.querySelector('input[name=color]:checked').value;
+function pintarPanelColor(){
+  const c=colorActual(),nada=c==='nada',seg=c==='seguridad',edad=c==='edad',alt=c==='altura',con=c==='concurrencia';
+  $('renta-nota').hidden=nada;$('escala').hidden=nada;$('claves').hidden=nada;
+  $('renta-nota').textContent=con?'Actividad aproximada: comercios y servicios, pasajeros de Metro y viviendas. No mide gente en la calle ni cambia por hora.':alt?'Número de pisos más común en cada colonia, según el catastro. Más oscuro, más pisos.':edad?'Año típico de construcción por colonia, según el catastro. Más oscuro, más viejo; lo anterior a 1966 casi no se distingue.':seg?'Combina alto impacto, robos a casa, transeúnte y auto, y violencia grave, ene 2023–jul 2024. Más oscuro, peor posición. Un tono claro no prueba que la zona sea segura.':NOTA_RENTA;
+  const banda=con?BANDAS_CON:alt?BANDAS_ALT:edad?BANDAS_ANT:seg?BANDAS_SEG:BANDAS;
+  $('escala').style.gridTemplateColumns=`repeat(${banda.length},1fr)`;
+  $('escala').innerHTML=banda.map(b=>`<li><i style="background:${b[1]}"></i><span>${b[2]}</span></li>`).join('');
+  document.querySelectorAll('[data-solo=renta]').forEach(e=>e.hidden=c!=='renta');
+  $('clave-sin').textContent=con?'Sin dato':alt?'Menos de 30 predios con dato':edad?'Menos de 30 predios con año':seg?'Sin calcular (pocas viviendas)':'Sin estimación';
+  $('det-tabla').hidden=c!=='renta';
+  const nomC=document.querySelector('input[name=color]:checked').nextElementSibling.textContent,nomA=document.querySelector('input[name=alto]:checked').nextElementSibling.textContent;
+  $('mapa').setAttribute('aria-label',`Mapa de colonias de la Ciudad de México. Color: ${nomC}. Altura: ${nomA}. ${$('renta-nota').textContent} Los valores de cada colonia están en su ficha y en la tabla comparativa.`);
+  $('estado-color').textContent=`${document.querySelector('input[name=color]:checked').nextElementSibling.textContent} · ${document.querySelector('input[name=alto]:checked').nextElementSibling.textContent}`;
+  const es=cargado?escalaActiva():null;
+  if(es&&es.expr){
+    $('renta-nota').textContent=es.texto;
+    $('escala').style.gridTemplateColumns=`repeat(${es.ramp.length},1fr)`;
+    $('escala').innerHTML=es.ramp.map((col,i)=>`<li><i style="background:${col};opacity:1"></i><span>${esc(es.labels[i])}</span></li>`).join('');
+    $('claves').hidden=true;
+  }else if(es&&es.sin){$('renta-nota').textContent=es.texto}
+}
+function aplicarRenta(desdeAlto){
+  const c=colorActual(),on=c==='renta';
+  if(altoActual()!=='plano'&&!desdeAlto){colorVolumen();aplicarAlto();return}
+  ['col-est','col-renta','col-renta-borde'].forEach(id=>map.setLayoutProperty(id,'visibility',on?'visible':'none'));
+  map.setLayoutProperty('col-seg','visibility',c==='seguridad'?'visible':'none');
+  map.setLayoutProperty('col-ant','visibility',c==='edad'?'visible':'none');
+  map.setLayoutProperty('col-alt','visibility',c==='altura'?'visible':'none');
+  map.setLayoutProperty('col-con','visibility',c==='concurrencia'?'visible':'none');
+  colorVolumen();
+  map.setLayoutProperty('alc-et','text-field',['get','alc']);
+  map.setLayoutProperty('col-et-renta','text-field',on?['concat',['get','colonia'],'\n',['get','rtxt']]:['get','colonia']);
+  map.setLayoutProperty('col-et','text-field',on?['case',['has','rtxt'],['concat',['get','colonia'],'\n',['get','rtxt']],['get','colonia']]:['get','colonia']);
+}
+(()=>{
+  const url=t=>imagenIcono(t).toDataURL();
+  const NOMBRE={transporte:'Transporte',turismo:'Turismo y cultura',servicios:'Servicios'},EJEMPLO={transporte:'Metrobús',turismo:'Museo',servicios:'Hospital'};
+  $('ley-iconos').innerHTML=Object.entries(GRUPO_TIPOS).map(([g,ts])=>`<h4>${NOMBRE[g]}</h4><ul>${ts.map(t=>`<li><img src="${url(t)}" alt="">${esc(t)}</li>`).join('')}</ul>`).join('');
+  Object.entries(EJEMPLO).forEach(([g,t])=>{const i=document.querySelector(`[data-capa=${g}]+i`);i.style.cssText=`background:url(${url(t)}) center/contain no-repeat;border-radius:0;box-shadow:none;width:16px;height:16px`});
+})();
+const OP_COL={'col-est':.55,'col-renta':.85,'col-seg':.72,'col-ant':.75,'col-alt':.75,'col-con':.78,'perfil-fill':1};
+function aplicarApariencia(){
+  if(!cargado)return;
+  const c=+$('ap-color').value/100,m=+$('ap-mapa').value/100,f=+$('ap-fondo').value/100,bo=$('ap-bordes').checked;
+  $('ap-color-v').textContent=`${Math.round(c*100)}%`;$('ap-mapa-v').textContent=`${Math.round(m*100)}%`;$('ap-fondo-v').textContent=`${Math.round(f*100)}%`;
+  Object.entries(OP_COL).forEach(([id,o])=>map.setPaintProperty(id,'fill-opacity',o*c));
+  map.setPaintProperty('con-3d','fill-extrusion-opacity',Math.max(.1,.96*c));
+  map.setPaintProperty('velo-fondo','background-opacity',Math.min(.95,1-f));
+  map.setPaintProperty('calle-mayor','line-opacity',.72*f);map.setPaintProperty('calle-menor','line-opacity',.42*f);
+  map.setPaintProperty('calle-mayor-c','line-opacity',.22*f);map.setPaintProperty('calle-menor-c','line-opacity',.1*f);
+  map.setPaintProperty('calle-3d','fill-extrusion-opacity',Math.max(.01,.6*f));
+  map.setPaintProperty('par-fill','fill-opacity',.42*m);map.setPaintProperty('par-line','line-opacity',m);
+  map.setPaintProperty('lin-mb','line-opacity',.7*m);map.setPaintProperty('lin-metro','line-opacity',m);
+  map.setPaintProperty('tur-calor','heatmap-opacity',['interpolate',['linear'],['zoom'],11,.7*m,13.5,0]);
+  map.setPaintProperty('et-metro','text-opacity',m);map.setPaintProperty('et-trans','text-opacity',m);
+  ICONOS.op=m;map.triggerRepaint();
+  map.setPaintProperty('par-3d','fill-extrusion-opacity',Math.max(m,.01));
+  map.setPaintProperty('lin-3d','fill-extrusion-opacity',m);
+
+  map.setPaintProperty('col-line','line-color',bo?'#111':'#2f3b47');
+  map.setPaintProperty('col-line','line-opacity',bo?.95:.5);
+  map.setPaintProperty('col-line','line-width',bo?['interpolate',['linear'],['zoom'],9,.6,12,1.3,15,2.2]:['interpolate',['linear'],['zoom'],9,.25,12,.6,15,1]);
+  if(altoActual()!=='plano')map.setLayoutProperty('col-line','visibility',bo?'visible':'none');
+}
+['ap-color','ap-mapa','ap-fondo'].forEach(id=>$(id).addEventListener('input',aplicarApariencia));
+$('ap-bordes').onchange=aplicarApariencia;
+$('ap-reset').onclick=()=>{$('ap-color').value=100;$('ap-mapa').value=100;$('ap-fondo').value=100;$('ap-bordes').checked=false;aplicarApariencia()};
+const GRUPOS={transporte:['lin-mb','lin-metro','et-metro','et-trans'],parques:['par-fill','par-line'],turismo:['tur-calor'],servicios:[]};
+function contarCapas(){const n=document.querySelectorAll('[data-capa]:checked').length;$('estado-capas').textContent=n===1?'1 activa':`${n} activas`}
+function aplicarAmenidades(){
+  contarCapas();
+  document.querySelectorAll('[data-capa]').forEach(c=>GRUPOS[c.dataset.capa].forEach(id=>map.setLayoutProperty(id,'visibility',c.checked?'visible':'none')));
+  if(altoActual()!=='plano')ocultarPlanos(true);
+  pintarPins();
+}
+document.querySelectorAll('[data-capa]').forEach(c=>c.onchange=()=>{
+  if(!cargado)return;
+  aplicarAmenidades();
+});
+function estadoVuelta(on){
+  const b=$('vuelta'),t=on?'Detener vuelta':'Vuelta en helicóptero';
+  b.innerHTML=on?ICONO_PARAR:ICONO_VUELTA;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',t);b.title=t;
+}
+function pararVuelta(){
+  if(vuelo){callesPendientes=true;ETIQUETAS.pendiente=true;setTimeout(()=>map.triggerRepaint(),0)}
+  if(!vuelo)return;
+  cancelAnimationFrame(vuelo);vuelo=null;
+  estadoVuelta(false);
+  if($('ajuste-vista').checked&&cargado){colorVolumen();if(altoActual()!=='plano')aplicarAlto()}
+}
+function iniciarVuelta(){
+  if(!cargado||vuelo)return;
+  const g=seleccion?grupos.get(seleccion):null,c=g?[(g.lim[0]+g.lim[2])/2,(g.lim[1]+g.lim[3])/2]:map.getCenter();
+  estadoVuelta(true);
+  vuelo=-1;
+  map.easeTo({center:c,pitch:60,zoom:g?Math.max(map.getZoom(),13.5):map.getZoom(),duration:900});
+  map.once('moveend',()=>{
+    if(!vuelo)return;
+    if(altoActual()!=='plano')pintarCalles3D();
+    let t0=performance.now();
+    const paso=t=>{
+      if(!vuelo)return;
+      map.jumpTo({bearing:map.getBearing()+(t-t0)*.009});
+      t0=t;vuelo=requestAnimationFrame(paso);
+    };
+    vuelo=requestAnimationFrame(paso);
+  });
+}
+$('vuelta').onclick=()=>{vuelo?pararVuelta():iniciarVuelta()};
+['mousedown','wheel','touchstart'].forEach(ev=>map.getCanvasContainer().addEventListener(ev,pararVuelta,{passive:true}));
+$('ajuste-vista').onchange=()=>{if(cargado){aplicarFiltros();colorVolumen();aplicarAlto()}};
+document.querySelectorAll('input[name=alto]').forEach(r=>r.onchange=()=>{
+  pintarPanelColor();
+  if(!cargado)return;
+  const plano=altoActual()==='plano';
+  if(plano)pararVuelta();
+  aplicarAlto();
+  if(plano)map.easeTo({pitch:0,bearing:0,duration:700});
+  else if(map.getPitch()<20)map.easeTo({pitch:48,duration:700});
+});
+document.querySelectorAll('input[name=color]').forEach(r=>r.onchange=()=>{pintarPanelColor();if(cargado)aplicarRenta()});
+pintarPanelColor();
+try{localStorage.removeItem('mapa-cdmx-anuncios-v1')}catch(e){}
+/* Secciones plegables: recuerda lo que abres y cierras */
+const LLAVE_PLEGA='mapa-cdmx-plegado-v1';
+let plegado={};
+try{plegado=JSON.parse(localStorage.getItem(LLAVE_PLEGA)||'{}')}catch(e){}
+if(innerWidth<=640&&!Object.keys(plegado).length)plegado={color:false,mostrar:false,'f-delitos':false,'f-cerca':false};
+document.querySelectorAll('[data-plega]').forEach(d=>{
+  if(d.dataset.plega in plegado)d.open=plegado[d.dataset.plega];
+  d.addEventListener('toggle',()=>{
+    plegado[d.dataset.plega]=d.open;
+    try{localStorage.setItem(LLAVE_PLEGA,JSON.stringify(plegado))}catch(e){}
+  });
+});
+function plegarPanel(v){
+  const d=document.querySelector('[data-plega=color]');if(d)d.open=!v;
+}
+if(innerWidth<=640)plegarPanel(true);
+document.querySelectorAll('#dock [data-pop]').forEach(b=>b.addEventListener('click',()=>{
+  const abre=b.getAttribute('aria-expanded')!=='true';
+  document.querySelectorAll('#dock [data-pop]').forEach(o=>{o.setAttribute('aria-expanded','false');$(o.dataset.pop).hidden=true});
+  if(abre){b.setAttribute('aria-expanded','true');$(b.dataset.pop).hidden=false}
+}));
+const cerrarPops=()=>document.querySelectorAll('#dock [data-pop]').forEach(o=>{o.setAttribute('aria-expanded','false');$(o.dataset.pop).hidden=true});
+document.querySelectorAll('.pop-x').forEach(b=>b.addEventListener('click',cerrarPops));
+addEventListener('keydown',e=>{if(e.key==='Escape')cerrarPops()});
+contarCapas();
+resumen();
+</script>
+</body>
+</html>

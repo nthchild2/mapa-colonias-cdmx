@@ -1,0 +1,3 @@
+amenidades.json: base derivada de OpenStreetMap, con estaciones y lineas de Metro y Metrobus de Datos Abiertos CDMX.
+Licencia: Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/
+Credito: (c) colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright; Datos Abiertos CDMX (SEMOVI), CC BY 4.0.

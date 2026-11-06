@@ -1,0 +1,20 @@
+"""Une src/plantilla_publica.html, MapLibre y datos abiertos en publico/mapa-colonias-cdmx.html."""
+import json
+from pathlib import Path
+R = Path(__file__).resolve().parent.parent
+J = lambda p: json.loads((R / p).read_text(encoding="utf-8"))
+enigh = J("data/abierto/enigh_alcaldias.json")["anclas"]
+niveles = J("data/abierto/alcaldias_publicas.json")
+alc = {a: {"precio": v["precio"], "of": v["of"], "pagada": ({"med": int(enigh[a]["med"]), "n": enigh[a]["n"]} if a in enigh else None)} for a, v in niveles.items()}
+RENTA = {"fuentes": {}, "alcaldias": alc, "colonias": {}}
+h = (R / "src/plantilla_publica.html").read_text(encoding="utf-8")
+for marca, ruta in {"/*__MAPLIBRE_CSS__*/": "vendor/maplibre-gl.css", "/*__MAPLIBRE_JS__*/": "vendor/maplibre-gl.js", "/*__COLONIAS__*/": "data/colonias.geojson", "/*__ALCALDIAS__*/": "data/alcaldias.geojson", "/*__COL3D__*/": "data/colonias3d.geojson", "/*__ESTIM__*/": "data/abierto/estimaciones_publicas.json", "/*__INFO__*/": "data/abierto/info_publica.json", "/*__FOTOS__*/": "data/fotos.json", "/*__AMEN__*/": "data/amenidades.json", "/*__SEG__*/": "data/seguridad.json", "/*__ANT__*/": "data/antiguedad.json", "/*__ALT__*/": "data/altura.json", "/*__PERFILES__*/": "data/abierto/perfiles_publicos.json", "/*__CON__*/": "data/concurrida.json"}.items():
+    assert h.count(marca) == 1, marca
+    h = h.replace(marca, (R / ruta).read_text(encoding="utf-8"))
+assert h.count("/*__RENTA__*/") == 1
+h = h.replace("/*__RENTA__*/", json.dumps(RENTA, ensure_ascii=False, separators=(",", ":")))
+(R / "publico/datos").mkdir(parents=True, exist_ok=True)
+(R / "publico/mapa-colonias-cdmx.html").write_text(h, encoding="utf-8")
+(R / "publico/datos/amenidades.json").write_text((R / "data/amenidades.json").read_text(encoding="utf-8"), encoding="utf-8")
+(R / "publico/datos/LEEME.txt").write_text("amenidades.json: base derivada de OpenStreetMap, con estaciones y lineas de Metro y Metrobus de Datos Abiertos CDMX.\nLicencia: Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/\nCredito: (c) colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright; Datos Abiertos CDMX (SEMOVI), CC BY 4.0.\n", encoding="utf-8")
+print(f"{len(h)/1e6:.2f} MB")
