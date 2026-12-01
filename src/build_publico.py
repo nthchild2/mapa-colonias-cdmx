@@ -36,4 +36,15 @@ en = llenar(traducir(PLANTILLA))
 (R / "publico/en/index.html").write_text(en, encoding="utf-8")
 (R / "publico/datos/amenidades.json").write_text((R / "data/amenidades.json").read_text(encoding="utf-8"), encoding="utf-8")
 (R / "publico/datos/LEEME.txt").write_text("amenidades.json: base derivada de OpenStreetMap, con estaciones y lineas de Metro y Metrobus de Datos Abiertos CDMX.\nLicencia: Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/\nCredito: (c) colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright; Datos Abiertos CDMX (SEMOVI), CC BY 4.0.\n", encoding="utf-8")
+SITIO = "https://mapa-colonias-cdmx.vercel.app"
+(R / "publico/robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITIO}/sitemap.xml\n", encoding="utf-8")
+# Cada página declara a la otra como su versión en el otro idioma, igual que los hreflang de la plantilla.
+alternas = f'<xhtml:link rel="alternate" hreflang="es" href="{SITIO}/"/><xhtml:link rel="alternate" hreflang="en" href="{SITIO}/en/"/>'
+(R / "publico/sitemap.xml").write_text(
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+    + "".join(f"  <url><loc>{SITIO}{p}</loc>{alternas}</url>\n" for p in ("/", "/en/"))
+    + "</urlset>\n",
+    encoding="utf-8",
+)
 print(f"{len(h)/1e6:.2f} MB")
